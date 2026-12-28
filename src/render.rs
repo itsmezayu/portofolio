@@ -352,6 +352,8 @@ fn render_layout(
   <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css?v=2">
   <script>if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('js-motion');</script>
+  <script>window.va=window.va||function(){{(window.vaq=window.vaq||[]).push(arguments)}};</script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">{skip}</a>

@@ -283,7 +283,7 @@
           const url = await uploadAsset(file, 'screens');
           shot.url = url;
           shot.sm_url = url;
-          notify('Screenshot uploaded to Supabase Storage.');
+          notify('Media uploaded.');
           renderScreens();
         } catch (err) {
           notify(err.message, true);
@@ -404,7 +404,7 @@
           });
 
       state.activeProjectId = saved.id;
-      notify('Project saved directly to Supabase. Live immediately.');
+      notify('Project saved and live.');
       await loadStudio();
     } catch (err) {
       notify(err.message, true);
@@ -415,7 +415,7 @@
 
   $('delete-project-btn').onclick = async () => {
     if (!state.activeProjectId) return;
-    if (!confirm('Permanently delete this project from Supabase?')) return;
+    if (!confirm('Permanently delete this project?')) return;
     try {
       await apiFetch(`/api/admin/projects/${state.activeProjectId}`, { method: 'DELETE' });
       state.activeProjectId = null;
@@ -451,7 +451,7 @@
       const targetName = fileInput.dataset.uploadTarget;
       const folder = fileInput.dataset.uploadFolder || 'profile';
       try {
-        notify('Uploading file to Supabase Storage...');
+        notify('Uploading file...');
         const url = await uploadAsset(file, folder);
         $('settings-form').elements[targetName].value = url;
         notify('Upload complete. Click Save Settings to apply.');
@@ -488,7 +488,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      notify('Site settings saved to Supabase.');
+      notify('Site settings saved.');
     } catch (err) {
       notify(err.message, true);
     } finally {
@@ -606,7 +606,7 @@
       saveSession(session);
       form.reset();
       await loadStudio();
-      notify('Signed in to Portfolio Studio.');
+      notify('Signed in.');
     } catch (err) {
       notify(err.message, true);
     } finally {

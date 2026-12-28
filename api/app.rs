@@ -78,7 +78,7 @@ async fn page_project_id(
 
 async fn page_robots(State(db): State<Arc<SupabaseClient>>) -> Response {
     let body = format!(
-        "User-agent: *\nAllow: /\nDisallow: /admin/\nSitemap: {}/sitemap.xml\n",
+        "User-agent: *\nAllow: /\nSitemap: {}/sitemap.xml\n",
         db.site_url
     );
     (

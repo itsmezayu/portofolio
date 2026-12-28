@@ -113,10 +113,10 @@ fn copy(locale: Locale) -> Copy {
             form_sending: "Sending...",
             form_success: "Message delivered directly to my inbox. I'll respond shortly.",
             form_error: "Something went wrong. Please email me directly instead.",
-            form_fine: "Saved directly to my Supabase inbox. No spam, no middlemen.",
+            form_fine: "Sent directly to my private inbox. No spam, no middlemen.",
             top_caption: "Precision engineering, clean interfaces, zero unnecessary weight.",
             footer_line_1: "ENGINEERED IN SURABAYA,",
-            footer_line_2: "BUILT WITH RUST & SUPABASE.",
+            footer_line_2: "BUILT FOR SPEED & CLARITY.",
         },
         Locale::Id => Copy {
             home: "Beranda",
@@ -172,10 +172,10 @@ fn copy(locale: Locale) -> Copy {
             form_sending: "Mengirim...",
             form_success: "Pesan terkirim langsung ke inbox saya. Saya akan segera membalas.",
             form_error: "Gagal mengirim pesan. Silakan hubungi saya langsung lewat email.",
-            form_fine: "Tersimpan langsung ke inbox Supabase saya. Cepat dan aman.",
+            form_fine: "Terkirim langsung ke inbox pribadi saya. Cepat dan aman.",
             top_caption: "Kode terstruktur, antarmuka bersih, performa ringan tanpa beban berlebih.",
             footer_line_1: "DIRANCANG DI SURABAYA,",
-            footer_line_2: "DITENAGAI RUST & SUPABASE.",
+            footer_line_2: "CEPAT, RAPI, DAN TERUKUR.",
         },
     }
 }

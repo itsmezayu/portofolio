@@ -233,7 +233,7 @@ impl SupabaseClient {
         self.require_configured()?;
         if let Some(allowed) = &self.admin_email {
             if email.trim().to_lowercase() != *allowed {
-                return Err((StatusCode::UNAUTHORIZED, "Unauthorized admin account.".into()));
+                return Err((StatusCode::UNAUTHORIZED, "Invalid credentials.".into()));
             }
         }
         let resp = self
@@ -243,12 +243,12 @@ impl SupabaseClient {
             .json(&json!({ "email": email.trim(), "password": password }))
             .send()
             .await
-            .map_err(|_| (StatusCode::BAD_GATEWAY, "Could not reach Supabase Auth.".into()))?;
+            .map_err(|_| (StatusCode::BAD_GATEWAY, "Authentication service unavailable.".into()))?;
 
         if !resp.status().is_success() {
             return Err((
                 StatusCode::UNAUTHORIZED,
-                "Invalid email or password.".into(),
+                "Invalid credentials.".into(),
             ));
         }
 
@@ -265,7 +265,7 @@ impl SupabaseClient {
                 .unwrap_or("")
                 .to_lowercase();
             if actual != *allowed {
-                return Err((StatusCode::FORBIDDEN, "This account is not permitted to edit.".into()));
+                return Err((StatusCode::UNAUTHORIZED, "Invalid credentials.".into()));
             }
         }
         Ok(session)

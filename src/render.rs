@@ -306,7 +306,6 @@ fn render_layout(
     route: &str,
     page_title: &str,
     description: &str,
-    og_image: &str,
     noindex: bool,
     main_html: &str,
 ) -> String {
@@ -318,10 +317,11 @@ fn render_layout(
     } else {
         format!("{clean_base}/{route}")
     };
-    let og_img_abs = if og_image.starts_with("http://") || og_image.starts_with("https://") {
-        og_image.to_string()
-    } else {
-        format!("{clean_base}/{}", og_image.trim_start_matches('/'))
+    // Keep link previews independent of portraits and editable project media.
+    let share_image = format!("{clean_base}/images/z-social.png");
+    let logo_alt = match locale {
+        Locale::En => "Shahzada Hartanto’s Z logo",
+        Locale::Id => "Logo Z milik Shahzada Hartanto",
     };
 
     let meta_block = if noindex {
@@ -334,14 +334,22 @@ fn render_layout(
   <link rel="canonical" href="{canonical}">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="{}">
-  <meta property="og:title" content="{}">
-  <meta property="og:description" content="{}">
+  <meta property="og:title" content="{title}">
+  <meta property="og:description" content="{desc}">
   <meta property="og:url" content="{canonical}">
-  <meta property="og:image" content="{}">"#,
+  <meta property="og:image" content="{share_image}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{logo_alt}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{title}">
+  <meta name="twitter:description" content="{desc}">
+  <meta name="twitter:image" content="{share_image}">
+  <meta name="twitter:image:alt" content="{logo_alt}">"#,
             locale.og_locale(),
-            escape_html(page_title),
-            escape_html(description),
-            escape_html(&og_img_abs),
+            title = escape_html(page_title),
+            desc = escape_html(description),
         )
     };
 
@@ -360,9 +368,10 @@ fn render_layout(
   <title>{title}</title>
   <meta name="description" content="{desc}">
   {meta_block}
-  <link rel="icon" href="/z.svg" type="image/svg+xml">
+  <link rel="icon" href="/images/z-icon.png" type="image/png" sizes="48x48">
+  <link rel="apple-touch-icon" href="/images/z-touch.png" sizes="180x180">
   <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=4">
+  <link rel="stylesheet" href="/style.css?v=5">
   <script>if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('js-motion');</script>
 </head>
 <body id="top">
@@ -371,7 +380,7 @@ fn render_layout(
     <div class="scroll-progress" aria-hidden="true"></div>
     <div class="wrap bar">
       <a class="brand" href="{root}" aria-label="{brand} — {home}">
-        <img width="38" height="28" src="/z.svg" alt=""><span>{brand}</span>
+        <img width="44" height="44" src="/images/z-logo.png" alt=""><span>{brand}</span>
       </a>
       <nav class="primary-nav" aria-label="{nav}">
         <a class="hw" href="{root}#work">{nav_projects}</a>
@@ -661,10 +670,10 @@ pub fn render_home(
         r##"<section class="hero">
   <div class="aura aura--hero" aria-hidden="true">
     <span class="aura__blob aura__blob--cyan"></span>
-    <span class="aura__blob aura__blob--yellow"></span>
+    <span class="aura__blob aura__blob--purple"></span>
   </div>
   <canvas aria-hidden="true" class="particles"></canvas>
-  <script defer src="/particles.js?v=2"></script>
+  <script defer src="/particles.js?v=3"></script>
   <div class="wrap intro">
     <div class="portrait hero-portrait">
       <img src="{portrait}"{portrait_srcset} width="1254" height="1254" fetchpriority="high" decoding="async" alt="{photo_alt} {site_name}">
@@ -748,7 +757,7 @@ pub fn render_home(
 <section class="contact-band" id="contact" aria-labelledby="contact-h">
   <div class="aura aura--contact" aria-hidden="true">
     <span class="aura__blob aura__blob--cyan"></span>
-    <span class="aura__blob aura__blob--yellow"></span>
+    <span class="aura__blob aura__blob--purple"></span>
   </div>
   <div class="wrap contact-shell">
     <div class="contact-card" data-reveal>
@@ -878,7 +887,6 @@ pub fn render_home(
         "",
         &page_title,
         settings.lead(locale),
-        &settings.portrait_url,
         false,
         &main_html,
     )
@@ -1027,11 +1035,6 @@ pub fn render_project_detail(
         contact_lbl = t.contact,
     );
 
-    let og_image = project
-        .screens
-        .first()
-        .map(|s| s.url.as_str())
-        .unwrap_or(&settings.portrait_url);
     let page_title = format!("{} — {}", project.title(locale), settings.site_name);
     let route = format!("projects/{}/", project.slug);
 
@@ -1042,7 +1045,6 @@ pub fn render_project_detail(
         &route,
         &page_title,
         project.description(locale),
-        og_image,
         false,
         &main_html,
     )
@@ -1072,7 +1074,6 @@ pub fn render_404(locale: Locale, settings: &SiteSettings, site_url: &str) -> St
         "",
         &format!("{} — {}", t.missing, settings.site_name),
         t.return_home,
-        &settings.portrait_url,
         true,
         &main_html,
     )

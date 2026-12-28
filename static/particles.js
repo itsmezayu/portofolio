@@ -6,7 +6,9 @@
   const motion = matchMedia('(prefers-reduced-motion: no-preference)');
   if (!ctx || !window.ResizeObserver || !window.IntersectionObserver) return;
 
-  const colors = ['#f5ec2f', '#f2f0ec', '#55e5f2', '#f5ec2f', '#ff4a9d'];
+  const palette = getComputedStyle(canvas);
+  const colors = ['--accent', '--cyan', '--lilac', '--lime', '--purple']
+    .map(name => palette.getPropertyValue(name).trim());
   const sparks = [];
   let visible = false, frame = 0, last = null, target = null;
 

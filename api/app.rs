@@ -234,6 +234,22 @@ mod tests {
     use portfolio::models::SiteSettings;
 
     #[test]
+    fn share_cards_always_use_the_logo_even_after_a_portrait_change() {
+        let mut settings = SiteSettings::fallback();
+        settings.portrait_url = "/images/new-portrait.png".into();
+        for locale in [Locale::En, Locale::Id] {
+            let html = render_home(locale, &settings, &[], "https://example.org/");
+            let (head, body) = html.split_once("</head>").unwrap();
+            for tag in ["og:image", "twitter:image"] {
+                assert!(head.contains(&format!(r#""{tag}" content="https://example.org/images/z-social.png""#)));
+            }
+            assert!(!head.contains(&settings.portrait_url));
+            assert!(body.contains(&settings.portrait_url));
+            assert!(body.contains("/images/z-logo.png"));
+        }
+    }
+
+    #[test]
     fn renders_without_forbidden_case_study_copy() {
         let settings = SiteSettings::fallback();
         for locale in [Locale::En, Locale::Id] {

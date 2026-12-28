@@ -412,6 +412,10 @@ fn render_layout(
     </div>
   </dialog>
   <script defer src="/site.js?v=2"></script>
+  <script>
+    window.si = window.si || function () {{ (window.siq = window.siq || []).push(arguments); }};
+  </script>
+  <script defer src="/_vercel/speed-insights/script.js"></script>
 </body>
 </html>"##,
         lang = locale.code(),

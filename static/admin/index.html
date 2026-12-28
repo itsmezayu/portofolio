@@ -9,15 +9,15 @@
   <link rel="icon" href="/z.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css?v=2">
-  <link rel="stylesheet" href="/admin/studio.css?v=2">
-  <script defer src="/admin/studio.js?v=2"></script>
+  <link rel="stylesheet" href="/admin/studio.css?v=3">
+  <script defer src="/admin/studio.js?v=3"></script>
 </head>
 <body class="studio-body">
   <header class="site-header is-scrolled">
     <div class="wrap bar">
-      <a class="brand" href="/"><img src="/z.svg" width="36" height="26" alt=""><span>ZAYU STUDIO</span></a>
+      <a class="brand" href="/" aria-label="Zayu Studio home"><img src="/z.svg" width="36" height="26" alt=""><span>ZAYU STUDIO</span></a>
+      <span id="user-badge" class="studio-user" hidden></span>
       <div class="studio-header-actions">
-        <span id="user-badge" class="studio-user" hidden></span>
         <a class="button button--ghost studio-sm-btn" href="/" target="_blank" rel="noopener">View Site ↗</a>
         <button id="logout-btn" class="button button--outline studio-sm-btn" type="button" hidden>Sign Out</button>
       </div>
@@ -25,32 +25,47 @@
   </header>
 
   <main class="wrap studio-main">
-    <div id="toast" class="studio-toast" role="status" aria-live="polite" hidden></div>
+    <div id="toast" class="studio-toast" role="status" aria-atomic="true"></div>
+    <noscript><p class="studio-sub">JavaScript is required to continue.</p></noscript>
 
-    <section id="login-view" class="studio-login">
+    <section id="session-view" class="studio-login" hidden>
+      <p class="eyebrow"><i class="slashes" aria-hidden="true"></i>Zayu Studio</p>
+      <h1 id="session-heading" tabindex="-1">Restoring session…</h1>
+      <progress aria-labelledby="session-heading"></progress>
+      <div id="session-recovery" hidden>
+        <p class="studio-sub" id="session-error" role="alert"></p>
+        <div class="editor-bar-actions">
+          <button type="button" id="retry-btn" class="button">Try Again</button>
+          <button type="button" id="reset-btn" class="button button--outline">Sign Out</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="login-view" class="studio-login" hidden>
       <p class="eyebrow"><i class="slashes" aria-hidden="true"></i>Private Access</p>
       <h1>Studio <em>Sign In</em></h1>
       <p class="studio-sub">Authorized personnel only.</p>
-      <form id="login-form" class="studio-form-stack">
+      <form id="login-form" class="studio-form-stack" method="post">
         <label class="field">
           <span class="field-label">Email</span>
-          <input class="field-control" type="email" name="email" required autocomplete="username" placeholder="you@domain.com">
+          <input class="field-control" type="email" name="email" required autocomplete="username" enterkeyhint="next" placeholder="you@domain.com">
         </label>
         <label class="field">
           <span class="field-label">Password</span>
-          <input class="field-control" type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+          <input class="field-control" type="password" name="password" required autocomplete="current-password" enterkeyhint="done" placeholder="••••••••">
         </label>
-        <button type="submit" class="button"><span>Sign In</span></button>
+        <button type="submit" class="button">Sign In</button>
+        <p id="login-error" role="alert"></p>
       </form>
-      <noscript><p class="studio-sub">JavaScript is required to continue.</p></noscript>
     </section>
 
     <section id="studio-view" class="studio-workspace" hidden>
-      <nav class="studio-tabs" role="tablist" aria-label="Studio sections">
-        <button type="button" class="tab-btn" data-tab="projects" aria-selected="true">Projects <span id="projects-count" class="tab-badge">0</span></button>
-        <button type="button" class="tab-btn" data-tab="settings" aria-selected="false">Site &amp; Profile</button>
-        <button type="button" class="tab-btn" data-tab="inbox" aria-selected="false">Inbox <span id="unread-count" class="tab-badge">0</span></button>
-      </nav>
+      <h1 class="sr-only">Studio dashboard</h1>
+      <div class="studio-tabs" role="group" aria-label="Studio sections">
+        <button type="button" class="tab-btn" data-tab="projects" aria-controls="tab-projects" aria-pressed="true">Projects <span id="projects-count" class="tab-badge">0</span></button>
+        <button type="button" class="tab-btn" data-tab="settings" aria-controls="tab-settings" aria-pressed="false"><span><span class="site-prefix">Site &amp; </span>Profile</span></button>
+        <button type="button" class="tab-btn" data-tab="inbox" aria-controls="tab-inbox" aria-pressed="false">Inbox <span id="unread-count" class="tab-badge">0</span></button>
+      </div>
 
       <!-- TAB 1: PROJECTS -->
       <div id="tab-projects" class="tab-panel">
@@ -61,6 +76,7 @@
               <button type="button" id="new-project-btn" class="button studio-sm-btn">+ New</button>
             </div>
             <div id="project-list" class="project-list"></div>
+            <select id="project-picker" class="field-control" aria-label="Select a project"></select>
           </aside>
 
           <form id="project-form" class="studio-editor">
@@ -83,7 +99,8 @@
               </label>
               <label class="field">
                 <span class="field-label">Sort Order</span>
-                <input class="field-control" type="number" name="sort_order" value="10">
+                <select class="field-control" name="sort_order" required aria-describedby="order-hint"></select>
+                <span id="order-hint" role="status"></span>
               </label>
               <label class="field">
                 <span class="field-label">Tech Stack (comma-separated)</span>
@@ -175,9 +192,9 @@
 
           <div class="editor-grid" style="margin-top:1.25rem">
             <div class="field">
-              <span class="field-label">Portrait Image URL</span>
+              <label for="portrait-url" class="field-label">Portrait Image URL</label>
               <div class="upload-row">
-                <input class="field-control" type="text" name="portrait_url" required>
+                <input id="portrait-url" class="field-control" type="text" name="portrait_url" required>
                 <label class="button button--outline studio-sm-btn upload-trigger">
                   Upload
                   <input type="file" accept="image/webp,image/png,image/jpeg,image/avif" data-upload-target="portrait_url" data-upload-folder="profile" hidden>
@@ -185,9 +202,9 @@
               </div>
             </div>
             <div class="field">
-              <span class="field-label">CV PDF URL</span>
+              <label for="cv-url" class="field-label">CV PDF URL</label>
               <div class="upload-row">
-                <input class="field-control" type="text" name="cv_url" required>
+                <input id="cv-url" class="field-control" type="text" name="cv_url" required>
                 <label class="button button--outline studio-sm-btn upload-trigger">
                   Upload PDF
                   <input type="file" accept="application/pdf" data-upload-target="cv_url" data-upload-folder="cv" hidden>

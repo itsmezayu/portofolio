@@ -7,6 +7,25 @@ use std::time::Duration;
 
 pub type ApiError = (StatusCode, String);
 
+// Only an authentication rejection should end the browser's current session.
+fn auth_failure(status: StatusCode, rejection: &str) -> ApiError {
+    match status.as_u16() {
+        400 | 401 | 403 | 422 => (StatusCode::UNAUTHORIZED, rejection.into()),
+        429 => (StatusCode::TOO_MANY_REQUESTS, "Too many requests. Try again shortly.".into()),
+        _ => (StatusCode::BAD_GATEWAY, "Authentication service unavailable.".into()),
+    }
+}
+
+#[test]
+fn temporary_auth_failures_do_not_invalidate_sessions() {
+    for code in [StatusCode::BAD_REQUEST, StatusCode::UNAUTHORIZED, StatusCode::FORBIDDEN] {
+        assert_eq!(auth_failure(code, "expired").0, StatusCode::UNAUTHORIZED);
+    }
+    for code in [StatusCode::BAD_GATEWAY, StatusCode::SERVICE_UNAVAILABLE, StatusCode::TOO_MANY_REQUESTS] {
+        assert_ne!(auth_failure(code, "expired").0, StatusCode::UNAUTHORIZED);
+    }
+}
+
 #[derive(Clone)]
 pub struct SupabaseClient {
     pub url: String,
@@ -246,10 +265,7 @@ impl SupabaseClient {
             .map_err(|_| (StatusCode::BAD_GATEWAY, "Authentication service unavailable.".into()))?;
 
         if !resp.status().is_success() {
-            return Err((
-                StatusCode::UNAUTHORIZED,
-                "Invalid credentials.".into(),
-            ));
+            return Err(auth_failure(resp.status(), "Invalid credentials."));
         }
 
         let session = resp
@@ -283,7 +299,7 @@ impl SupabaseClient {
             .map_err(|_| (StatusCode::BAD_GATEWAY, "Could not reach Supabase Auth.".into()))?;
 
         if !resp.status().is_success() {
-            return Err((StatusCode::UNAUTHORIZED, "Session expired. Please sign in again.".into()));
+            return Err(auth_failure(resp.status(), "Session expired. Please sign in again."));
         }
         resp.json::<AuthSession>()
             .await
@@ -305,12 +321,12 @@ impl SupabaseClient {
             .map_err(|_| (StatusCode::BAD_GATEWAY, "Could not verify session.".into()))?;
 
         if !resp.status().is_success() {
-            return Err((StatusCode::UNAUTHORIZED, "Invalid or expired session.".into()));
+            return Err(auth_failure(resp.status(), "Invalid or expired session."));
         }
         let user = resp
             .json::<AuthUser>()
             .await
-            .map_err(|_| (StatusCode::UNAUTHORIZED, "Invalid user payload.".into()))?;
+            .map_err(|_| (StatusCode::BAD_GATEWAY, "Invalid user payload.".into()))?;
 
         if let Some(allowed) = &self.admin_email {
             let actual = user.email.as_deref().unwrap_or("").to_lowercase();
@@ -329,7 +345,7 @@ impl SupabaseClient {
             .apply_headers(
                 self.http.get(self.rest_url("projects")).query(&[
                     ("select", "*"),
-                    ("order", "featured.desc,sort_order.asc,created_at.desc"),
+                    ("order", "sort_order.asc,created_at.desc,id.asc"),
                 ]),
                 Some(token),
             )

@@ -13,19 +13,32 @@
   };
 
   let toastTimer;
+  function dismissToast() {
+    clearTimeout(toastTimer);
+    $('toast').textContent = '';
+  }
+
+  $('studio-view').addEventListener('input', dismissToast);
+
   function notify(msg, error = false) {
     const el = $('toast');
     el.textContent = msg;
     el.dataset.error = String(error);
-    el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
+    toastTimer = setTimeout(dismissToast, 4200);
   }
 
+  let storageAvailable = true;
   function saveSession(session) {
     state.session = session;
-    if (session) sessionStorage.setItem(TOKEN_KEY, JSON.stringify(session));
-    else sessionStorage.removeItem(TOKEN_KEY);
+    try {
+      if (session) sessionStorage.setItem(TOKEN_KEY, JSON.stringify(session));
+      else sessionStorage.removeItem(TOKEN_KEY);
+      storageAvailable = true;
+    } catch {
+      storageAvailable = false;
+      notify('Session storage unavailable. Refreshing may sign you out.', true);
+    }
   }
 
   function loadSession() {
@@ -37,38 +50,88 @@
     }
   }
 
-  async function apiFetch(url, options = {}, retry = true) {
-    const headers = new Headers(options.headers || {});
-    if (state.session?.access_token) {
-      headers.set('Authorization', `Bearer ${state.session.access_token}`);
+  async function request(url, options) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
+    try {
+      return await fetch(url, { ...options, cache: 'no-store', signal: controller.signal });
+    } catch {
+      throw new Error(controller.signal.aborted
+        ? 'The request timed out. Please try again.'
+        : 'Unable to connect. Check your connection and try again.');
+    } finally {
+      clearTimeout(timer);
     }
-    const res = await fetch(url, { ...options, headers });
-    if (res.status === 401 && retry && state.session?.refresh_token) {
-      const ref = await fetch('/api/admin/refresh', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: state.session.refresh_token }),
-      });
-      if (ref.ok) {
-        const nextSession = await ref.json();
-        saveSession(nextSession);
-        return apiFetch(url, options, false);
+  }
+
+  async function authenticate(action, payload) {
+    const res = await request('/api/admin/' + action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 401 || res.status === 403) {
+      if (action === 'refresh') return null;
+      throw new Error('Incorrect email or password. Please try again.');
+    }
+    if (res.status === 429) throw new Error('Too many requests. Try again shortly.');
+    if (!res.ok) throw new Error('Sign-in service unavailable. Please try again.');
+    const session = await res.json();
+    if (!session?.access_token) throw new Error('Unable to verify your session. Please try again.');
+    return session;
+  }
+
+  // Concurrent 401s must share one refresh, since Supabase rotates refresh tokens.
+  let refreshing;
+  let sessionVersion = 0;
+  async function apiFetch(url, options = {}, retry = true) {
+    const session = state.session;
+    const version = sessionVersion;
+    if (!session) throw new Error('Please sign in again.');
+    const headers = new Headers(options.headers);
+    headers.set('Authorization', `Bearer ${session.access_token}`);
+    const res = await request(url, { ...options, headers });
+    if (version !== sessionVersion) throw new Error('Session changed.');
+    if (res.status === 401 && retry && session.refresh_token) {
+      if (session === state.session) {
+        refreshing ??= authenticate('refresh', { refresh_token: session.refresh_token })
+          .finally(() => { if (version === sessionVersion) refreshing = null; });
+        const next = await refreshing;
+        if (version !== sessionVersion) throw new Error('Session changed.');
+        if (next && session === state.session) saveSession(next);
       }
-      signOut();
+      if (session !== state.session) return apiFetch(url, options, false);
+    }
+    if (res.status === 401 || (res.status === 403 && url === '/api/admin/bootstrap')) {
+      const reason = res.status === 401 ? 'Session expired. Please sign in again.' : 'This account cannot access Studio.';
+      signOut(reason);
+      throw new Error(reason);
     }
     if (!res.ok) {
       const txt = await res.text();
       throw new Error(txt.slice(0, 220) || `Request failed (${res.status})`);
     }
-    return res.json();
+    const data = await res.json();
+    if (version !== sessionVersion) throw new Error('Session changed.');
+    return data;
   }
 
-  function signOut() {
+  function signOut(reason = '') {
+    dismissToast();
+    sessionVersion++;
+    refreshing = null;
     saveSession(null);
+    history.replaceState(null, '');
+    state.activeProjectId = null;
+    $('session-view').hidden = true;
     $('studio-view').hidden = true;
     $('login-view').hidden = false;
     $('logout-btn').hidden = true;
     $('user-badge').hidden = true;
+    $('user-badge').textContent = '';
+    $('login-error').textContent = reason;
+    $('login-form').elements.email.focus();
+    if (!reason && storageAvailable) notify('Signed out.');
   }
 
   async function uploadAsset(file, folder) {
@@ -89,14 +152,7 @@
     state.messages = data.messages || [];
     state.builtinImages = data.builtin_images || [];
 
-    $('login-view').hidden = true;
-    $('studio-view').hidden = false;
-    $('logout-btn').hidden = false;
-    $('user-badge').textContent = data.user?.email || 'Admin';
-    $('user-badge').hidden = false;
-
     renderSettings();
-    renderProjectList();
     renderMessages();
 
     if (state.projects.length) {
@@ -105,24 +161,69 @@
     } else {
       openNewProject();
     }
+    $('login-view').hidden = true;
+    $('session-view').hidden = true;
+    $('studio-view').hidden = false;
+    $('logout-btn').hidden = false;
+    $('user-badge').textContent = data.user?.email || 'Admin';
+    $('user-badge').hidden = false;
   }
 
   // ---------- Tabs ----------
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.tab;
-      document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+      history.replaceState({ ...history.state, tab }, '');
+      document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
       document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = p.id !== `tab-${tab}`; });
     });
   });
 
   // ---------- Projects ----------
+  const order = $('project-form').elements.sort_order;
+  function setPosition(position) {
+    const total = state.projects.length + (state.activeProjectId ? 0 : 1);
+    order.replaceChildren();
+    for (let i = 1; i <= total; i++) {
+      order.add(new Option(`#${i} of ${total}`, String(i)));
+    }
+    order.value = String(position);
+    $('order-hint').textContent = '';
+  }
+
+  order.onchange = () => {
+    const from = state.projects.find(p => p.id === state.activeProjectId)?.sort_order ?? state.projects.length + 1;
+    const to = Number(order.value);
+    const target = state.projects.find(p => p.sort_order === to);
+    const step = Math.sign(from - to);
+    const count = Math.abs(from - to);
+    $('order-hint').textContent = !target || !step ? '' :
+      `${target.title_en} will move to #${to + step}.` +
+      (count > 1 ? ` ${count - 1} more will shift ${step > 0 ? 'down' : 'up'}.` : '');
+  };
+
+  const picker = $('project-picker');
+  picker.onchange = () => {
+    const selected = state.projects.find(p => p.id === picker.value);
+    if (selected) openProject(selected);
+  };
+
   function renderProjectList() {
     const list = $('project-list');
+    history.replaceState({ ...history.state, project: state.activeProjectId }, '');
+    picker.replaceChildren();
+    if (!state.activeProjectId) {
+      const placeholder = new Option('New project', '');
+      placeholder.disabled = true;
+      picker.add(placeholder);
+    }
+    picker.disabled = !state.projects.length;
     $('projects-count').textContent = String(state.projects.length);
     list.replaceChildren();
 
     state.projects.forEach((p) => {
+      const status = !p.published ? ' · Draft' : p.featured ? ' · Featured' : '';
+      picker.add(new Option(`#${p.sort_order}  ${p.title_en}${status}`, p.id));
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'proj-item' + (p.id === state.activeProjectId ? ' is-active' : '');
@@ -150,6 +251,7 @@
       btn.onclick = () => openProject(p);
       list.append(btn);
     });
+    picker.value = state.activeProjectId ?? '';
   }
 
   function openProject(p) {
@@ -164,7 +266,7 @@
 
     const set = (name, val) => { if (form.elements[name]) form.elements[name].value = val ?? ''; };
     set('slug', p.slug);
-    set('sort_order', p.sort_order);
+    setPosition(p.sort_order);
     set('stack', (p.stack || []).join(', '));
     set('accent_bg', p.accent_bg || '#1c2433');
     set('repo_url', p.repo_url || '');
@@ -199,7 +301,7 @@
     state.screens = [];
     const form = $('project-form');
     form.reset();
-    form.elements.sort_order.value = state.projects.length + 1;
+    setPosition(state.projects.length + 1);
     form.elements.accent_bg.value = '#1c2433';
     form.elements.published.checked = true;
     $('editor-mode-label').textContent = 'Create New Project';
@@ -264,6 +366,7 @@
       const urlInput = document.createElement('input');
       urlInput.className = 'field-control';
       urlInput.type = 'text';
+      urlInput.setAttribute('aria-label', `Screen ${idx + 1} image URL`);
       urlInput.value = shot.url || '';
       urlInput.placeholder = '/images/... or https://...';
       urlInput.oninput = () => { shot.url = urlInput.value.trim(); shot.sm_url = shot.url; };
@@ -364,7 +467,7 @@
     const opt = (n) => { const v = str(n); return v ? v : null; };
     const payload = {
       slug: str('slug').toLowerCase(),
-      sort_order: Number(form.elements.sort_order.value) || 0,
+      sort_order: Number(order.value),
       featured: form.elements.featured.checked,
       published: form.elements.published.checked,
       accent_bg: str('accent_bg') || '#1c2433',
@@ -587,39 +690,71 @@
   $('refresh-inbox-btn').onclick = () => loadStudio().then(() => notify('Inbox refreshed.')).catch(e => notify(e.message, true));
 
   // ---------- Auth ----------
-  $('login-form').onsubmit = async (e) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const btn = form.querySelector('button[type="submit"]');
-    btn.disabled = true;
+  const login = $('login-form');
+  const submit = login.querySelector('button[type="submit"]');
+
+  async function enterStudio(signedIn = false) {
+    $('login-view').hidden = true;
+    $('session-view').hidden = false;
+    $('session-recovery').hidden = true;
+    const progress = $('session-view').querySelector('progress');
+    progress.hidden = false;
+    $('session-heading').textContent = signedIn ? 'Loading Studio…' : 'Restoring session…';
+    $('session-heading').focus();
     try {
-      const res = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: form.elements.email.value.trim(),
-          password: form.elements.password.value,
-        }),
-      });
-      if (!res.ok) throw new Error((await res.text()).slice(0, 180) || 'Invalid credentials');
-      const session = await res.json();
-      saveSession(session);
-      form.reset();
+      const tabs = [...document.querySelectorAll('.tab-btn')];
+      const tab = tabs.find(b => b.dataset.tab === history.state?.tab) || tabs[0];
+      state.activeProjectId = history.state?.project ?? null;
       await loadStudio();
-      notify('Signed in.');
+      tab.click();
+      tab.focus({ preventScroll: true });
+      if (!storageAvailable) notify('Signed in. Refreshing may sign you out because storage is blocked.', true);
+      else if (signedIn) notify('Signed in successfully.');
     } catch (err) {
-      notify(err.message, true);
+      if (!state.session) return; // an explicit authentication rejection already showed sign-in
+      progress.hidden = true;
+      $('session-heading').textContent = 'Studio couldn’t load';
+      $('session-recovery').hidden = false;
+      $('session-error').textContent = err.message;
+      $('retry-btn').focus();
+    }
+  }
+
+  login.oninput = () => { $('login-error').textContent = ''; };
+  login.onsubmit = async (e) => {
+    e.preventDefault();
+    if (submit.disabled) return;
+    $('login-error').textContent = '';
+    dismissToast();
+    submit.disabled = true;
+    submit.textContent = 'Signing in…';
+    login.setAttribute('aria-busy', 'true');
+    try {
+      const session = await authenticate('login', {
+        email: login.elements.email.value.trim(),
+        password: login.elements.password.value,
+      });
+      saveSession(session);
+      login.reset();
+      await enterStudio(true);
+    } catch (err) {
+      $('login-error').textContent = err.message;
+      $('login-error').scrollIntoView({ block: 'nearest' });
     } finally {
-      btn.disabled = false;
+      login.removeAttribute('aria-busy');
+      submit.textContent = 'Sign In';
+      submit.disabled = false;
     }
   };
 
-  $('logout-btn').onclick = signOut;
+  $('logout-btn').onclick = $('reset-btn').onclick = () => signOut();
+  $('retry-btn').onclick = () => enterStudio(true);
 
-  // Auto-resume existing session
   const existing = loadSession();
   if (existing?.access_token) {
     state.session = existing;
-    loadStudio().catch(() => signOut());
+    enterStudio();
+  } else {
+    $('login-view').hidden = false;
   }
 })();

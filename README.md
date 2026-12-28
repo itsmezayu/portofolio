@@ -1,43 +1,60 @@
-# Shahzada Hartanto — Portfolio (Rust + Supabase)
+# Shahzada Hartanto — Personal Portfolio
 
-Bilingual (English & Bahasa Indonesia) software engineering portfolio powered by **Rust (Axum)** on **Vercel Fluid Compute** and **Supabase** (Postgres + Auth + Storage).
+Source code for the personal web development portfolio of **Shahzada Hartanto**, live at [shahzada-hartanto.vercel.app](https://shahzada-hartanto.vercel.app).
 
-## Why Rust + Supabase?
+## Overview
 
-- **Zero GitHub/Vercel round-trip**: Content, projects, screenshots, CV PDF, and contact inbox live directly in Supabase. Saving in `/admin/` goes live immediately without committing to GitHub or waiting for Vercel rebuilds.
-- **Native Rust SSR**: Full HTML is rendered server-side in Rust (`src/render.rs`) so SEO, Open Graph, and no-JS readability work natively, with Vercel CDN caching (`s-maxage=30, stale-while-revalidate=300`).
-- **Lightweight editorial motion**: Pure GPU-composited CSS transitions (`transform`, `opacity`, `scaleX`) with bespoke easing curves, masked typography reveals, scroll-triggered hairlines, and full `prefers-reduced-motion` support.
+A fast, bilingual (**English** and **Bahasa Indonesia**) portfolio engineered with **Rust (Axum)** for server-side HTML rendering and API handling, deployed on **Vercel** with a managed PostgreSQL backend for dynamic content and contact inquiries.
+
+### Key Characteristics
+
+- **Server-Side Rendered in Rust** — Full semantic HTML, Open Graph metadata, `hreflang` alternates, and dynamic sitemaps rendered natively in Rust. Public content remains accessible with JavaScript disabled.
+- **Lightweight Editorial Motion** — GPU-composited CSS transitions (`transform`, `opacity`, `scaleX`), scroll-triggered reveals via `IntersectionObserver`, and full `prefers-reduced-motion` support with minimal client-side JavaScript.
+- **Bilingual Routing** — English served at `/` and Bahasa Indonesia at `/id/`, sharing a unified renderer and responsive WebP media pipeline.
+- **Database-Backed Content** — Projects, site copy, media assets, and contact messages are stored externally rather than hardcoded in static files.
+
+## Project Structure
+
+```text
+├── api/
+│   └── app.rs          # Serverless & local Axum HTTP entrypoint
+├── src/
+│   ├── api.rs          # JSON & form API handlers
+│   ├── db.rs           # Database & storage HTTP client
+│   ├── models.rs       # Domain models and locale helpers
+│   └── render.rs       # HTML & XML server-side renderer
+├── static/
+│   ├── fonts/          # Self-hosted Anton WOFF2 (SIL OFL)
+│   ├── images/         # Optimized WebP project visuals
+│   ├── style.css       # Design system & motion primitives
+│   ├── site.js         # Progressive interactions & lightbox viewer
+│   └── particles.js    # Idle-sleeping hero pointer wake
+├── Cargo.toml
+└── vercel.json
+```
 
 ## Local Development
 
-1. Ensure `.env.local` contains your Supabase credentials:
+Requires a recent stable [Rust toolchain](https://rustup.rs/).
+
+1. Configure your environment variables in `.env.local` (ignored by Git):
+
    ```env
-   SUPABASE_URL=https://<project-ref>.supabase.co
-   SUPABASE_PUBLISHABLE_KEY=<sb_publishable_key>
-   ADMIN_EMAIL=shahzada.sabih@gmail.com
+   SUPABASE_URL=https://your-project.supabase.co
+   SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+   SITE_URL=http://127.0.0.1:8090
    ```
-2. Run tests and start the local Rust server:
-   ```powershell
+
+2. Run the unit tests and start the local server:
+
+   ```bash
    cargo test
    cargo run --bin app -- --local
    ```
-3. Open:
-   - English: `http://127.0.0.1:8090/`
-   - Indonesian: `http://127.0.0.1:8090/id/`
-   - Studio CMS: `http://127.0.0.1:8090/admin/`
 
-## Admin Studio Setup (Supabase Auth)
+3. Preview locally at `http://127.0.0.1:8090/` (EN) and `http://127.0.0.1:8090/id/` (ID).
 
-1. Open your Supabase Dashboard → **Authentication** → **Users** → **Add user**.
-2. Create an account with `shahzada.sabih@gmail.com` and a strong password.
-3. Under **Authentication** → **Sign In / Providers**, disable **Allow new users to sign up** so only your admin account exists.
-4. Sign in at `/admin/` to create/edit/reorder projects, upload screenshots or CV PDFs to Supabase Storage, edit profile copy, and read incoming messages from `#contact`.
+## Credits & Usage
 
-## Vercel Environment Variables
-
-| Variable | Target | Purpose |
-| --- | --- | --- |
-| `SUPABASE_URL` | Production, Preview | Supabase project URL |
-| `SUPABASE_PUBLISHABLE_KEY` | Production, Preview | Supabase publishable API key |
-| `ADMIN_EMAIL` | Production, Preview | Allowed admin email for `/admin/` |
-| `SITE_URL` | Production | Canonical site URL (e.g. `https://shahzada-hartanto.vercel.app`) |
+- **Typography**: `Anton` bundled under the SIL Open Font License (`static/fonts/OFL.txt`).
+- **Assets**: Portrait photography, project screenshots, and résumé PDF are personal portfolio materials.

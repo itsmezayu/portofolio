@@ -55,6 +55,9 @@ struct Copy {
     top_caption: &'static str,
     footer_line_1: &'static str,
     footer_line_2: &'static str,
+    more_projects: &'static str,
+    choose_slide: &'static str,
+    slide_of: &'static str,
 }
 
 fn copy(locale: Locale) -> Copy {
@@ -117,6 +120,9 @@ fn copy(locale: Locale) -> Copy {
             top_caption: "Precision engineering, clean interfaces, zero unnecessary weight.",
             footer_line_1: "ENGINEERED IN SURABAYA,",
             footer_line_2: "BUILT FOR SPEED & CLARITY.",
+            more_projects: "Additional projects",
+            choose_slide: "Choose item",
+            slide_of: "of",
         },
         Locale::Id => Copy {
             home: "Beranda",
@@ -176,6 +182,9 @@ fn copy(locale: Locale) -> Copy {
             top_caption: "Kode terstruktur, antarmuka bersih, performa ringan tanpa beban berlebih.",
             footer_line_1: "DIRANCANG DI SURABAYA,",
             footer_line_2: "CEPAT, RAPI, DAN TERUKUR.",
+            more_projects: "Proyek lainnya",
+            choose_slide: "Pilih tampilan",
+            slide_of: "dari",
         },
     }
 }
@@ -343,14 +352,14 @@ fn render_layout(
 <html lang="{lang}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0c0c11">
   <title>{title}</title>
   <meta name="description" content="{desc}">
   {meta_block}
   <link rel="icon" href="/z.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=2">
+  <link rel="stylesheet" href="/style.css?v=3">
   <script>if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('js-motion');</script>
 </head>
 <body id="top">
@@ -411,7 +420,7 @@ fn render_layout(
       <button type="button" data-step="1">{next} {arrow_right}</button>
     </div>
   </dialog>
-  <script defer src="/site.js?v=2"></script>
+  <script defer src="/site.js?v=3"></script>
 </body>
 </html>"##,
         lang = locale.code(),
@@ -499,6 +508,9 @@ pub fn render_home(
     let mut featured_html = String::new();
     let mut secondary_html = String::new();
 
+    let secondary_total = projects.iter().filter(|p| !p.featured).count();
+    let mut secondary_idx = 0usize;
+
     for (idx, project) in projects.iter().enumerate() {
         let num = format!("{:02}", idx + 1);
         let stack_attr = escape_html(&project.stack.join(","));
@@ -517,6 +529,7 @@ pub fn render_home(
 
             let has_phone = chosen.iter().any(|s| s.device == "phone");
             let scene_variant = if has_phone { "scene-mobile-pair" } else { "scene-dual-desktop" };
+            let chosen_len = chosen.len();
 
             for (s_idx, shot) in chosen.iter().enumerate() {
                 let device_cls = match shot.device.as_str() {
@@ -528,9 +541,10 @@ pub fn render_home(
                 let shot_title = escape_html(shot.title(locale));
                 let shot_url = escape_html(&shot.url);
                 let img = render_screen_img(shot, locale, false, true);
+                let slide_lbl = format!("{} {} {}: {}", s_idx + 1, t.slide_of, chosen_len, shot_title);
                 let _ = write!(
                     scene_shots,
-                    r#"<figure class="shot {slot_cls} {device_cls}" data-reveal style="--d:{delay}">
+                    r#"<figure class="shot {slot_cls} {device_cls}" role="group" aria-roledescription="slide" aria-label="{slide_lbl}" data-marker-name="{shot_title}" data-reveal style="--d:{delay}">
           <a class="device" href="{shot_url}" data-caption="{cap}">{img}<span class="sr-only">{enlarge}</span></a>
           <figcaption>{shot_title}</figcaption>
         </figure>"#,
@@ -558,25 +572,43 @@ pub fn render_home(
         {stack_list}
         <a class="more" href="{href}"><span>{explore}</span><span class="sr-only"> {title}</span>{arrow}</a>
       </div>
-      <div class="scene {scene_variant}">
-        {scene_shots}
+      <div class="scene-shell" data-tray="scene" data-of="{of_word}">
+        <div class="tray-bar scene-tray-bar" hidden>
+          <nav class="tray-markers" aria-label="{choose_lbl}"></nav>
+          <div class="tray-arrows">
+            <button type="button" data-dir="-1" aria-label="{prev_lbl}">{arrow_l}</button>
+            <button type="button" data-dir="1" aria-label="{next_lbl}">{arrow_r}</button>
+          </div>
+        </div>
+        <div class="scene {scene_variant}" data-tray-track>
+          {scene_shots}
+        </div>
+        <p class="sr-only tray-status" role="status" aria-live="polite"></p>
       </div>
     </article>"#,
                 slug = escape_html(&project.slug),
                 stack_list = render_stack(&project.stack),
                 explore = t.explore_project,
                 arrow = arrow_svg("up-right"),
+                arrow_l = arrow_svg("left"),
+                arrow_r = arrow_svg("right"),
+                choose_lbl = t.choose_slide,
+                prev_lbl = t.prev,
+                next_lbl = t.next,
+                of_word = t.slide_of,
             );
         } else {
+            secondary_idx += 1;
             let thumb_img = project
                 .screens
                 .first()
                 .map(|s| render_screen_img(s, locale, false, true))
                 .unwrap_or_default();
             let accent_bg = escape_html(&project.accent_bg);
+            let slide_lbl = format!("{} {} {}: {}", secondary_idx, t.slide_of, secondary_total, title);
             let _ = write!(
                 secondary_html,
-                r#"<article data-stack="{stack_attr}" class="card" data-reveal style="--d:{delay}">
+                r#"<article data-stack="{stack_attr}" class="card" role="group" aria-roledescription="slide" aria-label="{slide_lbl}" data-marker-name="{title}" data-reveal style="--d:{delay}">
         <div class="card-accent" aria-hidden="true"></div>
         <div class="thumbnail" style="--card-bg:{accent_bg}">{thumb_img}</div>
         <div class="card-body">
@@ -657,14 +689,26 @@ pub fn render_home(
     <div class="rule" data-reveal></div>
     <span class="project-count" role="status">[ {count:02} ]</span>
   </div>
-  <div class="filters" hidden role="group" aria-label="{filter_lbl}" data-reveal>
-    {filters_html}
+  <div class="filters-wrap">
+    <div class="filters" hidden role="group" aria-label="{filter_lbl}" data-scroll-fade data-reveal>
+      {filters_html}
+    </div>
   </div>
   <div class="featured-list">
     {featured_html}
   </div>
-  <div class="cards">
-    {secondary_html}
+  <div class="cards-tray" role="region" aria-roledescription="carousel" aria-label="{more_projects_lbl}" data-tray="cards" data-of="{of_word}">
+    <div class="tray-bar cards-tray-bar" hidden>
+      <nav class="tray-markers" aria-label="{choose_lbl}"></nav>
+      <div class="tray-arrows">
+        <button type="button" data-dir="-1" aria-label="{prev_lbl}">{arrow_left}</button>
+        <button type="button" data-dir="1" aria-label="{next_lbl}">{arrow_right}</button>
+      </div>
+    </div>
+    <div class="cards" data-tray-track>
+      {secondary_html}
+    </div>
+    <p class="sr-only tray-status" role="status" aria-live="polite"></p>
   </div>
 </section>
 
@@ -759,9 +803,15 @@ pub fn render_home(
         cta_href = escape_html(cta_href),
         cta_label = escape_html(settings.cta_label(locale)),
         arrow_down = arrow_svg("down"),
+        arrow_left = arrow_svg("left"),
         arrow_right = arrow_svg("right"),
         arrow_ur = arrow_svg("up-right"),
         arrow_up = arrow_svg("up"),
+        more_projects_lbl = t.more_projects,
+        choose_lbl = t.choose_slide,
+        prev_lbl = t.prev,
+        next_lbl = t.next,
+        of_word = t.slide_of,
         github = escape_html(&settings.github_url),
         linkedin = escape_html(&settings.linkedin_url),
         instagram = escape_html(&settings.instagram_url),

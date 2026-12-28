@@ -2,6 +2,7 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const trayControllers = [];
 
   // 1. Sticky header state + GPU scroll progress bar
   const header = $('#site-header');
@@ -35,15 +36,205 @@
         for (const entry of entries) {
           if (entry.isIntersecting) {
             entry.target.setAttribute('data-reveal', 'in');
+            // Also reveal horizontal tray siblings so peeking cards are immediately visible
+            const tray = entry.target.closest('[data-tray]') || (entry.target.matches('[data-tray], .feature') ? entry.target : null);
+            if (tray) {
+              $$('[data-reveal]', tray).forEach((child) => {
+                child.setAttribute('data-reveal', 'in');
+                io.unobserve(child);
+              });
+            }
             io.unobserve(entry.target);
           }
         }
-      }, { threshold: 0.1, rootMargin: '0px 0px -36px 0px' });
+      }, { threshold: 0.05, rootMargin: '0px 0px -24px 0px' });
       reveals.forEach(el => io.observe(el));
     }
   }
 
-  // 3. Live Surabaya clock + subtle pointer parallax on hero portrait
+  // 3. Scrollability affordance hints fallback for browsers without scroll-driven animations
+  if ('IntersectionObserver' in window && (!window.CSS?.supports || !CSS.supports('animation-timeline', 'scroll()'))) {
+    $$('[data-scroll-fade]').forEach((scroller) => {
+      const start = document.createElement('span');
+      const end = document.createElement('span');
+      for (const sentinel of [start, end]) {
+        sentinel.setAttribute('aria-hidden', 'true');
+        sentinel.style.cssText = 'flex: 0 0 1px; min-inline-size: 1px; min-block-size: 1px; pointer-events: none;';
+      }
+      scroller.prepend(start);
+      scroller.append(end);
+      const obs = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          scroller.classList.toggle(entry.target === start ? 'more-start' : 'more-end', !entry.isIntersecting);
+        }
+      }, { root: scroller, rootMargin: '1px' });
+      obs.observe(start);
+      obs.observe(end);
+    });
+  }
+
+  // 4. Mobile scroll-snap carousel / tray controller (featured screens + secondary project cards)
+  $$('[data-tray]').forEach((tray) => {
+    const track = $('[data-tray-track]', tray);
+    const bar = $('.tray-bar', tray);
+    const markersNav = $('.tray-markers', tray);
+    const prevBtn = $('[data-dir="-1"]', tray);
+    const nextBtn = $('[data-dir="1"]', tray);
+    const statusEl = $('.tray-status', tray);
+    if (!track || !bar || !markersNav) return;
+
+    const ofWord = tray.dataset.of || 'of';
+    let slides = [];
+    let markers = [];
+    let activeIdx = 0;
+    let settledIdx = 0;
+    let pendingTarget = null;
+    let rafId = 0;
+    let debounceId = 0;
+
+    const isHorizontalTray = () => {
+      if (slides.length <= 1) return false;
+      const style = getComputedStyle(track);
+      return style.overflowX === 'auto' || style.overflowX === 'scroll';
+    };
+
+    const slideCenterOffset = (slide) => {
+      const trackRect = track.getBoundingClientRect();
+      const slideRect = slide.getBoundingClientRect();
+      const alignStart = getComputedStyle(slide).scrollSnapAlign.includes('start');
+      if (alignStart) {
+        const padLeft = parseFloat(getComputedStyle(track).scrollPaddingLeft) || 0;
+        return (slideRect.left - trackRect.left) - padLeft;
+      }
+      return (slideRect.left + slideRect.width / 2) - (trackRect.left + trackRect.width / 2);
+    };
+
+    const findNearestIndex = () => {
+      if (!slides.length) return 0;
+      let best = 0;
+      let bestDist = Infinity;
+      slides.forEach((slide, idx) => {
+        const dist = Math.abs(slideCenterOffset(slide));
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = idx;
+        }
+      });
+      return best;
+    };
+
+    const paintActiveMarker = (idx) => {
+      if (idx === activeIdx && markers[idx]?.getAttribute('aria-current') === 'true') return;
+      activeIdx = idx;
+      markers.forEach((btn, i) => {
+        if (i === idx) btn.setAttribute('aria-current', 'true');
+        else btn.removeAttribute('aria-current');
+      });
+    };
+
+    const syncButtons = (idx) => {
+      if (!prevBtn || !nextBtn) return;
+      const atStart = idx <= 0;
+      const atEnd = idx >= slides.length - 1;
+      if (atStart && document.activeElement === prevBtn) nextBtn.focus();
+      if (atEnd && document.activeElement === nextBtn) prevBtn.focus();
+      prevBtn.disabled = atStart;
+      nextBtn.disabled = atEnd;
+    };
+
+    const scrollToSlide = (targetIdx) => {
+      const clamped = Math.max(0, Math.min(slides.length - 1, targetIdx));
+      const slide = slides[clamped];
+      if (!slide) return;
+      pendingTarget = clamped;
+      paintActiveMarker(clamped);
+      syncButtons(clamped);
+      const delta = slideCenterOffset(slide);
+      track.scrollBy({
+        left: delta,
+        behavior: reducedMotion.matches ? 'instant' : 'smooth',
+      });
+    };
+
+    const onSettle = (announce = true) => {
+      pendingTarget = null;
+      if (!isHorizontalTray()) return;
+      const idx = findNearestIndex();
+      paintActiveMarker(idx);
+      syncButtons(idx);
+      if (announce && idx !== settledIdx && statusEl) {
+        const name = slides[idx]?.dataset.markerName || '';
+        statusEl.textContent = `${idx + 1} ${ofWord} ${slides.length}${name ? ': ' + name : ''}`;
+      }
+      settledIdx = idx;
+    };
+
+    const rebuild = () => {
+      slides = [...track.children].filter(el => !el.hidden && el.matches('article, figure'));
+      const active = isHorizontalTray();
+      bar.hidden = !active;
+      if (active) {
+        track.setAttribute('tabindex', '0');
+      } else {
+        track.removeAttribute('tabindex');
+        return;
+      }
+
+      markersNav.replaceChildren();
+      markers = slides.map((slide, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const label = slide.dataset.markerName || `${idx + 1}`;
+        btn.setAttribute('aria-label', `${idx + 1} ${ofWord} ${slides.length}: ${label}`);
+        btn.onclick = () => scrollToSlide(idx);
+        markersNav.append(btn);
+        return btn;
+      });
+
+      activeIdx = -1;
+      const current = findNearestIndex();
+      settledIdx = current;
+      paintActiveMarker(current);
+      syncButtons(current);
+    };
+
+    prevBtn?.addEventListener('click', () => {
+      const base = pendingTarget !== null ? pendingTarget : findNearestIndex();
+      scrollToSlide(base - 1);
+    });
+    nextBtn?.addEventListener('click', () => {
+      const base = pendingTarget !== null ? pendingTarget : findNearestIndex();
+      scrollToSlide(base + 1);
+    });
+
+    track.addEventListener('scroll', () => {
+      if (pendingTarget === null && !rafId) {
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          if (isHorizontalTray()) paintActiveMarker(findNearestIndex());
+        });
+      }
+      if (!('onscrollend' in window)) {
+        clearTimeout(debounceId);
+        debounceId = setTimeout(() => onSettle(true), 130);
+      }
+    }, { passive: true });
+
+    if ('onscrollend' in window) {
+      track.addEventListener('scrollend', () => onSettle(true), { passive: true });
+    }
+
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(() => rebuild()).observe(track);
+    } else {
+      window.addEventListener('resize', rebuild, { passive: true });
+    }
+
+    rebuild();
+    trayControllers.push({ tray, track, rebuild });
+  });
+
+  // 5. Live Surabaya clock + subtle pointer parallax on hero portrait
   const hero = $('.intro');
   if (hero) {
     const locator = $('.locator');
@@ -75,12 +266,13 @@
     }
   }
 
-  // 4. Tech stack filter with smooth entrance
+  // 6. Tech stack filter with horizontal chip centering & tray sync
   const filters = $('.filters');
   if (filters) {
     filters.hidden = false;
     const items = $$('[data-stack]');
     const countEl = $('.project-count');
+    const cardsTray = $('.cards-tray');
     const cardsGrid = $('.cards');
     const featuredList = $('.featured-list');
 
@@ -90,6 +282,17 @@
       const active = filters.querySelector('[aria-pressed="true"]');
       if (active) active.setAttribute('aria-pressed', 'false');
       btn.setAttribute('aria-pressed', 'true');
+
+      // Smoothly center tapped filter chip inside horizontal tray without scrolling the page
+      if (filters.scrollWidth > filters.clientWidth) {
+        const fRect = filters.getBoundingClientRect();
+        const bRect = btn.getBoundingClientRect();
+        const offset = (bRect.left + bRect.width / 2) - (fRect.left + fRect.width / 2);
+        filters.scrollBy({
+          left: offset,
+          behavior: reducedMotion.matches ? 'instant' : 'smooth',
+        });
+      }
 
       const tag = btn.dataset.filter;
       let visibleCount = 0;
@@ -106,19 +309,24 @@
                 { opacity: 0.25, transform: 'translateY(14px)' },
                 { opacity: 1, transform: 'none' },
               ],
-              { duration: 360, delay: Math.min(i * 35, 160), easing: 'cubic-bezier(.22, 1, .36, 1)' }
+              { duration: 340, delay: Math.min(i * 35, 140), easing: 'cubic-bezier(.22, 1, .36, 1)' }
             );
           }
         }
       });
 
-      if (cardsGrid) cardsGrid.hidden = !cardsGrid.querySelector('article:not([hidden])');
+      const hasVisibleCards = Boolean(cardsGrid?.querySelector('article:not([hidden])'));
+      if (cardsTray) cardsTray.hidden = !hasVisibleCards;
+      else if (cardsGrid) cardsGrid.hidden = !hasVisibleCards;
       if (featuredList) featuredList.hidden = !featuredList.querySelector('article:not([hidden])');
       if (countEl) countEl.textContent = `[ ${String(visibleCount).padStart(2, '0')} ]`;
+
+      if (cardsGrid) cardsGrid.scrollTo({ left: 0, behavior: 'instant' });
+      trayControllers.forEach(ctrl => ctrl.rebuild());
     });
   }
 
-  // 5. One-click copy email
+  // 7. One-click copy email
   const copyBtn = $('.copy-btn');
   if (copyBtn) {
     copyBtn.addEventListener('click', async () => {
@@ -137,7 +345,7 @@
     });
   }
 
-  // 6. Direct Supabase contact form
+  // 8. Direct Supabase contact form
   const contactForm = $('#contact-form');
   const contactStatus = $('#contact-status');
   if (contactForm && contactStatus) {
@@ -181,7 +389,7 @@
     });
   }
 
-  // 7. Lightbox gallery viewer for project screens
+  // 9. Lightbox gallery viewer for project screens
   const dialog = $('.viewer');
   if (!dialog?.showModal) return;
   let group = [];

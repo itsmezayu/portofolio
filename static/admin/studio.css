@@ -325,6 +325,6 @@ input[type="color"].field-control { height: 46px; padding: .3rem; cursor: pointe
   .tab-badge { padding-inline: .2rem; }
   .studio-tabs { gap: .25rem; }
 }
-@media (max-width: 19.75rem) {
-  .studio-body .brand span { display: none; }
+@media (max-width: 22rem) {
+  .studio-body .brand .brand-prefix { display: none; }
 }

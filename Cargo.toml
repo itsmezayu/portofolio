@@ -4,20 +4,25 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+[lib]
+name = "portfolio"
+path = "src/lib.rs"
+
 [[bin]]
-name = "editor"
-path = "api/editor.rs"
+name = "app"
+path = "api/app.rs"
 
 [dependencies]
 axum = "0.8"
-base64 = "0.22"
-rand = "0.9"
-reqwest = { version = "0.12", default-features = false, features = ["json","rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-subtle = "2.6"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "process", "fs", "net"] }
-toml = "0.9"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "fs", "net"] }
 tower = "0.5"
-tower-http = { version = "0.6", features = ["fs","set-header"] }
-vercel_runtime = {version = "2.4.1", features = ["axum"]}
+tower-http = { version = "0.6", features = ["fs", "set-header"] }
+vercel_runtime = { version = "2.4.1", features = ["axum"] }
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+opt-level = 3

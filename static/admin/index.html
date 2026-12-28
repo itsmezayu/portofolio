@@ -2,55 +2,239 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Portfolio Studio — Shahzada Hartanto</title>
-  <link rel="icon" href="/z.svg">
-  <link rel="stylesheet" href="/style.css">
-  <link rel="stylesheet" href="/admin/studio.css">
-  <script defer src="/admin/studio.js"></script>
+  <link rel="icon" href="/z.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css?v=2">
+  <link rel="stylesheet" href="/admin/studio.css?v=2">
+  <script defer src="/admin/studio.js?v=2"></script>
 </head>
-<body>
-  <header><div class="bar wrap">
-    <a class="brand" href="/"><img src="/z.svg" width="40" height="30" alt="">ZAYU</a>
-    <a id="visit" href="/" target="_blank" rel="noopener">View website ↗</a>
-    <button id="logout" hidden>Sign out</button>
-  </div></header>
-  <main class="wrap">
-    <form id="login" method="post">
-      <p class="eyebrow"><i class="slashes"></i>Private workspace</p>
-      <h1>Portfolio <em>studio</em></h1>
-      <label>Editor key<input type="password" name="key" required autocomplete="current-password" minlength="32" aria-describedby="help"></label>
-      <p id="help">Enter your server’s editor key. It stays in memory until you sign out or reload the page.</p>
-      <button class="button" type="submit">Open studio →</button>
-      <noscript>JavaScript is required to edit content.</noscript>
-    </form>
-    <p id="notice" role="status"></p>
-    <div id="workspace" hidden>
-      <aside>
-        <h1>Portfolio <em>studio</em></h1>
-        <label>Language<select id="language"><option value="en">English</option><option value="id">Bahasa Indonesia</option></select></label>
-        <label>Page<select id="page">
-          <option value="home">Homepage</option>
-          <option value="crow-islands">Crow Islands</option>
-          <option value="crow-ticketing">Crow Ticketing</option>
-          <option value="campus-track">Campus Track</option>
-          <option value="ruang-fasilkom">Ruang Fasilkom</option>
-          <option value="genshin-store">Genshin Store</option>
-        </select></label>
-        <p id="mode"></p>
-      </aside>
-      <form id="editor">
-        <div class="tools"><h2>Content</h2><button type="reset">Reset</button><button class="button" type="submit">Save</button></div>
-        <div id="fields"></div>
-      </form>
-      <div class="sample">
-        <h2 class="eyebrow">Live preview</h2>
-        <img src="/images/shahzada-540.webp" alt="">
-        <h3></h3><p></p><strong></strong>
+<body class="studio-body">
+  <header class="site-header is-scrolled">
+    <div class="wrap bar">
+      <a class="brand" href="/"><img src="/z.svg" width="36" height="26" alt=""><span>ZAYU STUDIO</span></a>
+      <div class="studio-header-actions">
+        <span id="user-badge" class="studio-user" hidden></span>
+        <a class="button button--ghost studio-sm-btn" href="/" target="_blank" rel="noopener">View Site ↗</a>
+        <button id="logout-btn" class="button button--outline studio-sm-btn" type="button" hidden>Sign Out</button>
       </div>
     </div>
+  </header>
+
+  <main class="wrap studio-main">
+    <div id="toast" class="studio-toast" role="status" aria-live="polite" hidden></div>
+
+    <section id="login-view" class="studio-login">
+      <p class="eyebrow"><i class="slashes" aria-hidden="true"></i>Supabase Studio</p>
+      <h1>Portfolio <em>Studio</em></h1>
+      <p class="studio-sub">Sign in with your Supabase Auth account to manage projects, profile copy, media uploads, and contact messages in real time—no GitHub or Vercel rebuilds required.</p>
+      <form id="login-form" class="studio-form-stack">
+        <label class="field">
+          <span class="field-label">Admin Email</span>
+          <input class="field-control" type="email" name="email" required autocomplete="username" placeholder="shahzada.sabih@gmail.com">
+        </label>
+        <label class="field">
+          <span class="field-label">Password</span>
+          <input class="field-control" type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+        </label>
+        <button type="submit" class="button"><span>Sign In to Studio</span></button>
+      </form>
+      <noscript><p class="studio-sub">JavaScript is required to use Portfolio Studio.</p></noscript>
+    </section>
+
+    <section id="studio-view" class="studio-workspace" hidden>
+      <nav class="studio-tabs" role="tablist" aria-label="Studio sections">
+        <button type="button" class="tab-btn" data-tab="projects" aria-selected="true">Projects <span id="projects-count" class="tab-badge">0</span></button>
+        <button type="button" class="tab-btn" data-tab="settings" aria-selected="false">Site &amp; Profile</button>
+        <button type="button" class="tab-btn" data-tab="inbox" aria-selected="false">Inbox <span id="unread-count" class="tab-badge">0</span></button>
+      </nav>
+
+      <!-- TAB 1: PROJECTS -->
+      <div id="tab-projects" class="tab-panel">
+        <div class="projects-layout">
+          <aside class="project-sidebar">
+            <div class="sidebar-head">
+              <h2>Projects</h2>
+              <button type="button" id="new-project-btn" class="button studio-sm-btn">+ New</button>
+            </div>
+            <div id="project-list" class="project-list"></div>
+          </aside>
+
+          <form id="project-form" class="studio-editor">
+            <div class="editor-bar">
+              <div>
+                <p class="eyebrow" id="editor-mode-label">Edit Project</p>
+                <h2 id="editor-heading">Select a project</h2>
+              </div>
+              <div class="editor-bar-actions">
+                <a id="preview-project-link" class="button button--ghost studio-sm-btn" href="/" target="_blank" rel="noopener" hidden>Open Live ↗</a>
+                <button type="button" id="delete-project-btn" class="button button--danger studio-sm-btn" hidden>Delete</button>
+                <button type="submit" id="save-project-btn" class="button studio-sm-btn">Save Project</button>
+              </div>
+            </div>
+
+            <div class="editor-grid">
+              <label class="field">
+                <span class="field-label">URL Slug</span>
+                <input class="field-control" type="text" name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="my-awesome-project">
+              </label>
+              <label class="field">
+                <span class="field-label">Sort Order</span>
+                <input class="field-control" type="number" name="sort_order" value="10">
+              </label>
+              <label class="field">
+                <span class="field-label">Tech Stack (comma-separated)</span>
+                <input class="field-control" type="text" name="stack" placeholder="Rust, TypeScript, Supabase">
+              </label>
+              <label class="field">
+                <span class="field-label">Card Backdrop Tint</span>
+                <input class="field-control" type="color" name="accent_bg" value="#1c2433">
+              </label>
+              <label class="field">
+                <span class="field-label">Repository URL (optional)</span>
+                <input class="field-control" type="url" name="repo_url" placeholder="https://github.com/itsmezayu/...">
+              </label>
+              <label class="field">
+                <span class="field-label">Live URL (optional)</span>
+                <input class="field-control" type="url" name="live_url" placeholder="https://...">
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <label class="check-field"><input type="checkbox" name="featured"><span>Featured on Homepage (dual-device showcase)</span></label>
+              <label class="check-field"><input type="checkbox" name="published" checked><span>Published (visible publicly)</span></label>
+            </div>
+
+            <div class="lang-columns">
+              <div class="lang-box">
+                <h3 class="eyebrow">English Copy</h3>
+                <label class="field"><span class="field-label">Title (EN)</span><input class="field-control" type="text" name="title_en" required></label>
+                <label class="field"><span class="field-label">Category (EN)</span><input class="field-control" type="text" name="category_en" required></label>
+                <label class="field"><span class="field-label">Status Badge (EN, optional)</span><input class="field-control" type="text" name="status_en" placeholder="In development / Production"></label>
+                <label class="field"><span class="field-label">Role (EN, optional)</span><input class="field-control" type="text" name="role_en"></label>
+                <label class="field"><span class="field-label">Period (EN, optional)</span><input class="field-control" type="text" name="period_en"></label>
+                <label class="field"><span class="field-label">Short Summary (EN)</span><textarea class="field-control" name="description_en" rows="2" required></textarea></label>
+                <label class="field"><span class="field-label">Contribution (EN, optional)</span><textarea class="field-control" name="contribution_en" rows="3"></textarea></label>
+                <label class="field"><span class="field-label">Architecture &amp; Flow (EN · use ## for heading)</span><textarea class="field-control" name="body_en" rows="5"></textarea></label>
+              </div>
+
+              <div class="lang-box">
+                <h3 class="eyebrow">Indonesian Copy</h3>
+                <label class="field"><span class="field-label">Title (ID)</span><input class="field-control" type="text" name="title_id" required></label>
+                <label class="field"><span class="field-label">Category (ID)</span><input class="field-control" type="text" name="category_id" required></label>
+                <label class="field"><span class="field-label">Status Badge (ID, optional)</span><input class="field-control" type="text" name="status_id" placeholder="Dalam pengembangan / Rilis"></label>
+                <label class="field"><span class="field-label">Role (ID, optional)</span><input class="field-control" type="text" name="role_id"></label>
+                <label class="field"><span class="field-label">Period (ID, optional)</span><input class="field-control" type="text" name="period_id"></label>
+                <label class="field"><span class="field-label">Short Summary (ID)</span><textarea class="field-control" name="description_id" rows="2" required></textarea></label>
+                <label class="field"><span class="field-label">Contribution (ID, optional)</span><textarea class="field-control" name="contribution_id" rows="3"></textarea></label>
+                <label class="field"><span class="field-label">Alur &amp; Implementasi (ID · gunakan ## untuk subjudul)</span><textarea class="field-control" name="body_id" rows="5"></textarea></label>
+              </div>
+            </div>
+
+            <div class="screens-section">
+              <div class="sidebar-head">
+                <div>
+                  <p class="eyebrow">Visual Proof</p>
+                  <h3>Project Screens</h3>
+                </div>
+                <button type="button" id="add-screen-btn" class="button button--outline studio-sm-btn">+ Add Screen</button>
+              </div>
+              <div id="screens-list" class="screens-list"></div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB 2: SITE SETTINGS -->
+      <div id="tab-settings" class="tab-panel" hidden>
+        <form id="settings-form" class="studio-editor">
+          <div class="editor-bar">
+            <div>
+              <p class="eyebrow">Global Configuration</p>
+              <h2>Site &amp; Profile Settings</h2>
+            </div>
+            <button type="submit" id="save-settings-btn" class="button studio-sm-btn">Save Settings</button>
+          </div>
+
+          <div class="editor-grid">
+            <label class="field"><span class="field-label">Full Name</span><input class="field-control" type="text" name="site_name" required></label>
+            <label class="field"><span class="field-label">Brand Mark</span><input class="field-control" type="text" name="brand_mark" required></label>
+            <label class="field"><span class="field-label">Location</span><input class="field-control" type="text" name="location" required></label>
+            <label class="field"><span class="field-label">Timezone</span><input class="field-control" type="text" name="timezone" required></label>
+            <label class="field"><span class="field-label">Public Email</span><input class="field-control" type="email" name="email" required></label>
+            <label class="field"><span class="field-label">CTA Destination (#work, #about, #contact or HTTPS)</span><input class="field-control" type="text" name="cta_href" required></label>
+            <label class="field"><span class="field-label">GitHub URL</span><input class="field-control" type="url" name="github_url" required></label>
+            <label class="field"><span class="field-label">LinkedIn URL</span><input class="field-control" type="url" name="linkedin_url" required></label>
+            <label class="field"><span class="field-label">Instagram URL</span><input class="field-control" type="url" name="instagram_url" required></label>
+            <label class="field"><span class="field-label">Core Web Skills (comma-separated)</span><input class="field-control" type="text" name="web_skills"></label>
+            <label class="field"><span class="field-label">Additional Languages (comma-separated)</span><input class="field-control" type="text" name="other_skills"></label>
+          </div>
+
+          <div class="editor-grid" style="margin-top:1.25rem">
+            <div class="field">
+              <span class="field-label">Portrait Image URL</span>
+              <div class="upload-row">
+                <input class="field-control" type="text" name="portrait_url" required>
+                <label class="button button--outline studio-sm-btn upload-trigger">
+                  Upload
+                  <input type="file" accept="image/webp,image/png,image/jpeg,image/avif" data-upload-target="portrait_url" data-upload-folder="profile" hidden>
+                </label>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field-label">CV PDF URL</span>
+              <div class="upload-row">
+                <input class="field-control" type="text" name="cv_url" required>
+                <label class="button button--outline studio-sm-btn upload-trigger">
+                  Upload PDF
+                  <input type="file" accept="application/pdf" data-upload-target="cv_url" data-upload-folder="cv" hidden>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="lang-columns">
+            <div class="lang-box">
+              <h3 class="eyebrow">English Copy</h3>
+              <label class="field"><span class="field-label">Role Eyebrow (EN)</span><input class="field-control" type="text" name="role_en" required></label>
+              <label class="field"><span class="field-label">Hero Lead (EN)</span><textarea class="field-control" name="lead_en" rows="2" required></textarea></label>
+              <label class="field"><span class="field-label">Hero CTA Label (EN)</span><input class="field-control" type="text" name="cta_label_en" required></label>
+              <label class="field"><span class="field-label">About Bio (EN)</span><textarea class="field-control" name="bio_en" rows="4" required></textarea></label>
+              <label class="field"><span class="field-label">Interests (EN)</span><textarea class="field-control" name="interests_en" rows="2" required></textarea></label>
+              <label class="field"><span class="field-label">Contact Heading (EN)</span><input class="field-control" type="text" name="contact_heading_en" required></label>
+              <label class="field"><span class="field-label">Contact Description (EN)</span><textarea class="field-control" name="contact_copy_en" rows="2" required></textarea></label>
+            </div>
+
+            <div class="lang-box">
+              <h3 class="eyebrow">Indonesian Copy</h3>
+              <label class="field"><span class="field-label">Role Eyebrow (ID)</span><input class="field-control" type="text" name="role_id" required></label>
+              <label class="field"><span class="field-label">Hero Lead (ID)</span><textarea class="field-control" name="lead_id" rows="2" required></textarea></label>
+              <label class="field"><span class="field-label">Hero CTA Label (ID)</span><input class="field-control" type="text" name="cta_label_id" required></label>
+              <label class="field"><span class="field-label">About Bio (ID)</span><textarea class="field-control" name="bio_id" rows="4" required></textarea></label>
+              <label class="field"><span class="field-label">Interests (ID)</span><textarea class="field-control" name="interests_id" rows="2" required></textarea></label>
+              <label class="field"><span class="field-label">Contact Heading (ID)</span><input class="field-control" type="text" name="contact_heading_id" required></label>
+              <label class="field"><span class="field-label">Contact Description (ID)</span><textarea class="field-control" name="contact_copy_id" rows="2" required></textarea></label>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- TAB 3: INBOX -->
+      <div id="tab-inbox" class="tab-panel" hidden>
+        <div class="studio-editor">
+          <div class="editor-bar">
+            <div>
+              <p class="eyebrow">Direct Inquiries</p>
+              <h2>Contact Inbox</h2>
+            </div>
+            <button type="button" id="refresh-inbox-btn" class="button button--outline studio-sm-btn">Refresh</button>
+          </div>
+          <div id="messages-list" class="messages-list"></div>
+        </div>
+      </div>
+    </section>
   </main>
 </body>
 </html>

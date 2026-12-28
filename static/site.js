@@ -405,8 +405,8 @@
     $('.slide', dialog).replaceChildren(img);
     const figCap = link.dataset.caption || link.closest('figure')?.querySelector('figcaption')?.textContent || '';
     $('figcaption', dialog).textContent = figCap;
-    $('.viewer-tools span', dialog).textContent = `${index + 1} / ${group.length}`;
-    $('.viewer-tools a', dialog).href = link.href;
+    $('.viewer-counter', dialog).textContent = `${index + 1} / ${group.length}`;
+    $('.viewer-open', dialog).href = link.href;
     if (!reducedMotion.matches && img.animate) {
       img.animate(
         [
@@ -431,6 +431,16 @@
   });
 
   $('.viewer-close', dialog).onclick = () => dialog.close();
+  // Safari fallback for declarative light-dismiss (closedby="any")
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
+    dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e)) dialog.close(); });
+  }
   $$('[data-step]', dialog).forEach((btn) => {
     btn.onclick = () => showSlide(Number(btn.dataset.step));
   });

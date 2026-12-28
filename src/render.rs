@@ -23,6 +23,7 @@ struct Copy {
     all_work: &'static str,
     back_to_work: &'static str,
     enlarge: &'static str,
+    open_full: &'static str,
     flow_heading: &'static str,
     role_heading: &'static str,
     repo: &'static str,
@@ -83,6 +84,7 @@ fn copy(locale: Locale) -> Copy {
             all_work: "All work",
             back_to_work: "Back to all work",
             enlarge: "Inspect full screen",
+            open_full: "Full",
             flow_heading: "Architecture & Workflow",
             role_heading: "Role & Contributions",
             repo: "Source repository",
@@ -145,6 +147,7 @@ fn copy(locale: Locale) -> Copy {
             all_work: "Semua karya",
             back_to_work: "Kembali ke semua karya",
             enlarge: "Lihat ukuran penuh",
+            open_full: "Penuh",
             flow_heading: "Alur & Implementasi",
             role_heading: "Peran & Kontribusi",
             repo: "Lihat repositori",
@@ -359,7 +362,7 @@ fn render_layout(
   {meta_block}
   <link rel="icon" href="/z.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=3">
+  <link rel="stylesheet" href="/style.css?v=4">
   <script>if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('js-motion');</script>
 </head>
 <body id="top">
@@ -402,25 +405,29 @@ fn render_layout(
               <a href="{instagram}" target="_blank" rel="noopener noreferrer">IG</a>
             </div>
             <small>© 2026 {site_name}</small>
-            <a class="top-link" href="#top">{top_lbl} {arrow_up}</a>
           </div>
         </div>
+      </div>
+      <div class="footer-bottom">
+        <a class="top-link" href="#top"><span>{top_lbl}</span>{arrow_up}</a>
       </div>
     </div>
   </footer>
   <dialog class="viewer" aria-label="{gallery}" closedby="any">
-    <div class="viewer-tools">
-      <span aria-live="polite"></span>
-      <button type="button" class="viewer-close" aria-label="{close}" autofocus>×</button>
+    <div class="viewer-tools viewer-top">
+      <span class="viewer-counter" aria-live="polite"></span>
+      <div class="viewer-top-actions">
+        <a class="viewer-open" href="/" target="_blank" rel="noopener" aria-label="{enlarge}"><span>{open_full}</span>{arrow_ur}</a>
+        <button type="button" class="viewer-close" aria-label="{close}" autofocus>×</button>
+      </div>
     </div>
     <figure><div class="slide"></div><figcaption></figcaption></figure>
-    <div class="viewer-tools">
-      <button type="button" data-step="-1">{arrow_left} {prev}</button>
-      <a href="/" target="_blank" rel="noopener">{enlarge} {arrow_ur}</a>
-      <button type="button" data-step="1">{next} {arrow_right}</button>
+    <div class="viewer-tools viewer-nav">
+      <button type="button" data-step="-1">{arrow_left}<span>{prev}</span></button>
+      <button type="button" data-step="1"><span>{next}</span>{arrow_right}</button>
     </div>
   </dialog>
-  <script defer src="/site.js?v=3"></script>
+  <script defer src="/site.js?v=4"></script>
 </body>
 </html>"##,
         lang = locale.code(),
@@ -458,6 +465,7 @@ fn render_layout(
         prev = t.prev,
         next = t.next,
         enlarge = t.enlarge,
+        open_full = t.open_full,
     )
 }
 

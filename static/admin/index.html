@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Portfolio Studio — Shahzada Hartanto</title>
+  <link rel="icon" href="/z.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/admin/studio.css">
+  <script defer src="/admin/studio.js"></script>
+</head>
+<body>
+  <header><div class="bar wrap">
+    <a class="brand" href="/"><img src="/z.svg" width="40" height="30" alt="">ZAYU</a>
+    <a id="visit" href="/" target="_blank" rel="noopener">View website ↗</a>
+    <button id="logout" hidden>Sign out</button>
+  </div></header>
+  <main class="wrap">
+    <form id="login" method="post">
+      <p class="eyebrow"><i class="slashes"></i>Private workspace</p>
+      <h1>Portfolio <em>studio</em></h1>
+      <label>Editor key<input type="password" name="key" required autocomplete="current-password" minlength="32" aria-describedby="help"></label>
+      <p id="help">Enter your server’s editor key. It stays in memory until you sign out or reload the page.</p>
+      <button class="button" type="submit">Open studio →</button>
+      <noscript>JavaScript is required to edit content.</noscript>
+    </form>
+    <p id="notice" role="status"></p>
+    <div id="workspace" hidden>
+      <aside>
+        <h1>Portfolio <em>studio</em></h1>
+        <label>Language<select id="language"><option value="en">English</option><option value="id">Bahasa Indonesia</option></select></label>
+        <label>Page<select id="page">
+          <option value="home">Homepage</option>
+          <option value="crow-islands">Crow Islands</option>
+          <option value="crow-ticketing">Crow Ticketing</option>
+          <option value="campus-track">Campus Track</option>
+          <option value="ruang-fasilkom">Ruang Fasilkom</option>
+          <option value="genshin-store">Genshin Store</option>
+        </select></label>
+        <p id="mode"></p>
+      </aside>
+      <form id="editor">
+        <div class="tools"><h2>Content</h2><button type="reset">Reset</button><button class="button" type="submit">Save</button></div>
+        <div id="fields"></div>
+      </form>
+      <div class="sample">
+        <h2 class="eyebrow">Live preview</h2>
+        <img src="/images/shahzada-540.webp" alt="">
+        <h3></h3><p></p><strong></strong>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

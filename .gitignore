@@ -1,0 +1,10 @@
+/public/
+/.work/
+/tmp/
+/.vercel/
+/.tools/
+PRD-*.md
+NOTES.md
+
+/target/
+.env*

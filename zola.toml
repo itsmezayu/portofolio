@@ -1,0 +1,13 @@
+base_url = "http://127.0.0.1:8090"
+title = "Shahzada Hartanto"
+description = "Web development portfolio of Shahzada Hartanto. Explore community platforms, event tools and education projects built in Surabaya."
+default_language = "en"
+minify_html = true
+[extra]
+github = "https://github.com/itsmezayu"
+linkedin = "https://www.linkedin.com/in/shahzada-hartanto-005944241/"
+instagram = "https://www.instagram.com/itsmezayu"
+
+[languages.id]
+title = "Shahzada Hartanto"
+

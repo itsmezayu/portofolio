@@ -1,0 +1,9 @@
+public
+.work
+tmp
+.tools
+PRD-*.md
+NOTES.md
+
+target
+.env*

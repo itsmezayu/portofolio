@@ -256,9 +256,13 @@ fn render_screen_img(shot: &ProjectScreen, locale: Locale, priority: bool, compa
     if let Some(sm) = &shot.sm_url {
         if !sm.is_empty() && sm != &shot.url {
             let sizes = if compact {
-                "(min-width: 760px) 34vw, 90vw"
+                if shot.device == "tablet" {
+                    "(min-width: 1081px) 46vw, (min-width: 701px) 68vw, 90vw"
+                } else {
+                    "(min-width: 1081px) 32vw, (min-width: 701px) 46vw, 90vw"
+                }
             } else {
-                "(min-width: 1100px) 1060px, 92vw"
+                "(min-width: 1100px) 1060px, 94vw"
             };
             let _ = write!(
                 attrs,
@@ -376,7 +380,7 @@ fn render_layout(
   <link rel="icon" href="/images/z-icon.png" type="image/png" sizes="48x48">
   <link rel="apple-touch-icon" href="/images/z-touch.png" sizes="180x180">
   <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=7">
+  <link rel="stylesheet" href="/style.css?v=8">
   <script>if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('js-motion');</script>
 </head>
 <body id="top">

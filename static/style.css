@@ -530,6 +530,7 @@ em { color: var(--accent); font-style: normal; }
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
+  block-size: 100%;
 }
 .cards-tray {
   display: flex;
@@ -715,6 +716,8 @@ em { color: var(--accent); font-style: normal; }
   transition: transform .5s var(--ease), box-shadow .5s var(--ease), outline-color .25s var(--ease);
 }
 .device img {
+  inline-size: 100%;
+  block-size: auto;
   border-radius: 3px;
   transition: transform .65s var(--ease-slow);
   will-change: transform;
@@ -1125,8 +1128,8 @@ select.field-control { cursor: pointer; }
   padding: 4% 4% 0;
   border: 1px solid var(--line);
 }
-.screen .device { width: fit-content; margin-inline: auto; }
-.screen.device-phone .device { max-width: 320px; }
+.screen .device { inline-size: min(100%, 64rem); margin-inline: auto; }
+.screen.device-phone .device { inline-size: min(100%, 20rem); max-inline-size: 20rem; }
 .screen figcaption {
   text-align: center;
   color: var(--dim);
@@ -1295,6 +1298,7 @@ select.field-control { cursor: pointer; }
   .portrait { width: 52%; right: -4%; }
   .feature { grid-template-columns: 1fr; }
   .scene { border-left: 0; border-top: 1px solid var(--line); }
+  .scene-dual-desktop .shot-lead, .scene-dual-desktop .shot-follow { transform: none; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -1396,60 +1400,10 @@ select.field-control { cursor: pointer; }
     padding: .55rem .95rem;
   }
 
-  /* 2. Featured Project Device Showcase Tray (Horizontal Scroll-Snap + Peek) */
   .featured-list { gap: 1.6rem; }
   .summary { padding: 1.45rem 1.25rem; }
   .summary h3 { font-size: clamp(1.85rem, 1rem + 4.5vw, 2.4rem); margin-block: .95rem .7rem; }
   .summary .stack { margin-block: 1.1rem; }
-  .scene, .scene-mobile-pair {
-    display: flex;
-    align-items: center;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    touch-action: pan-x pan-y;
-    scrollbar-width: none;
-    gap: .9rem;
-    padding: 1.3rem 1.1rem 1.15rem;
-    scroll-padding-inline: 1.1rem;
-  }
-  .scene::-webkit-scrollbar { display: none; }
-  .scene-dual-desktop .shot-lead, .scene-dual-desktop .shot-follow { transform: none; }
-  .scene > .shot {
-    flex: 0 0 87%;
-    scroll-snap-align: center;
-  }
-  .scene > .shot.device-phone {
-    flex: 0 0 min(60%, 13rem);
-  }
-  .device { border-width: 3px; border-radius: 6px; }
-  .device-tablet .device { border-width: 5px; border-radius: 11px; }
-  .device-phone .device { border-width: 5px; border-radius: 18px; }
-  .device-phone .device img { border-radius: 13px; }
-
-  /* 3. Secondary Project Cards Tray (Horizontal Scroll-Snap + Peek) */
-  .cards-tray { margin-top: 2rem; }
-  .cards {
-    display: flex;
-    margin-top: 0;
-    margin-inline: calc(-1 * var(--gutter));
-    padding-inline: var(--gutter);
-    padding-bottom: .35rem;
-    scroll-padding-inline: var(--gutter);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    touch-action: pan-x pan-y;
-    scrollbar-width: none;
-    gap: 1rem;
-  }
-  .cards::-webkit-scrollbar { display: none; }
-  .cards > .card {
-    flex: 0 0 min(78dvw, 20.5rem);
-    scroll-snap-align: start;
-  }
-  .card:hover { transform: none; }
-  .card-body { padding: 1.25rem 1.2rem 1.2rem; }
 
   /* About, Contact & Footer Mobile Polish */
   .about, .skills-grid, .contact-form {
@@ -1494,7 +1448,6 @@ select.field-control { cursor: pointer; }
     margin-inline: calc(-0.35 * var(--gutter));
     padding: 3% 3% 0;
   }
-  .screen.device-phone .device { max-width: min(76%, 15.5rem); }
   .screen figcaption { font-size: .88rem; padding-block: 1rem; padding-inline: .5rem; }
   .context { gap: 2rem; padding-block: 2rem; }
   .detail-footer { flex-direction: column; }
@@ -1509,6 +1462,61 @@ select.field-control { cursor: pointer; }
   .footer-links { align-items: flex-start; width: 100%; }
   .footer-meta { width: 100%; justify-content: space-between; gap: .85rem; }
   .footer-mark { white-space: normal; font-size: clamp(2.15rem, 10.5vw, 3.8rem); }
+}
+
+/* Phone-only horizontal scroll-snap trays (tablets 701px–1080px keep 2-column grids) */
+@media (max-width: 700px) {
+  /* Featured Project Device Showcase Tray (Horizontal Scroll-Snap + Peek) */
+  .scene, .scene-mobile-pair {
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    touch-action: pan-x pan-y;
+    scrollbar-width: none;
+    gap: .9rem;
+    padding: 1.3rem 1.1rem 1.15rem;
+    scroll-padding-inline: 1.1rem;
+  }
+  .scene::-webkit-scrollbar { display: none; }
+  .scene > .shot {
+    flex: 0 0 87%;
+    scroll-snap-align: center;
+  }
+  .scene > .shot.device-phone {
+    flex: 0 0 min(60%, 13rem);
+  }
+  .device { border-width: 3px; border-radius: 6px; }
+  .device-tablet .device { border-width: 5px; border-radius: 11px; }
+  .device-phone .device { border-width: 5px; border-radius: 18px; }
+  .device-phone .device img { border-radius: 13px; }
+
+  /* Secondary Project Cards Tray (Horizontal Scroll-Snap + Peek) */
+  .cards-tray { margin-top: 2rem; }
+  .cards {
+    display: flex;
+    margin-top: 0;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    padding-bottom: .35rem;
+    scroll-padding-inline: var(--gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    touch-action: pan-x pan-y;
+    scrollbar-width: none;
+    gap: 1rem;
+  }
+  .cards::-webkit-scrollbar { display: none; }
+  .cards > .card {
+    flex: 0 0 min(78dvw, 20.5rem);
+    scroll-snap-align: start;
+  }
+  .card:hover { transform: none; }
+  .card-body { padding: 1.25rem 1.2rem 1.2rem; }
+
+  .screen.device-phone .device { inline-size: min(76%, 15.5rem); max-inline-size: min(76%, 15.5rem); }
 }
 
 @media (max-width: 390px) {

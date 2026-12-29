@@ -371,7 +371,7 @@ fn render_layout(
   <link rel="icon" href="/images/z-icon.png" type="image/png" sizes="48x48">
   <link rel="apple-touch-icon" href="/images/z-touch.png" sizes="180x180">
   <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=5">
+  <link rel="stylesheet" href="/style.css?v=6">
   <script>if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('js-motion');</script>
 </head>
 <body id="top">
@@ -700,7 +700,8 @@ pub fn render_home(
   </div>
 </section>
 
-<section class="wrap works" id="work">
+<section class="work-band" id="work">
+ <div class="wrap works">
   <div class="section-head" data-reveal>
     <h2>{selected} <em>{work}</em></h2>
     <div class="rule" data-reveal></div>
@@ -727,6 +728,7 @@ pub fn render_home(
     </div>
     <p class="sr-only tray-status" role="status" aria-live="polite"></p>
   </div>
+ </div>
 </section>
 
 <section class="wrap about" id="about">

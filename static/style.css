@@ -253,6 +253,22 @@ em { color: var(--accent); font-style: normal; }
   overflow: clip;
   border-bottom: 1px solid var(--line);
 }
+/* Keep the city in the margins, clear of the name and the portrait. */
+.hero::after, .contact-band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: url("/images/skyline.svg") center bottom / cover no-repeat;
+  pointer-events: none;
+}
+.hero::after {
+  mask-image: linear-gradient(100deg, #0001 4%, #0001 29%, #0009 44%, #0002 58%, transparent 70%, #0002 85%, #000c);
+}
+.contact-band::after {
+  opacity: .48;
+  mask-image: linear-gradient(to bottom, transparent, #000 46%);
+}
 .hero::before, .contact-band::before {
   content: "";
   position: absolute;
@@ -382,7 +398,6 @@ em { color: var(--accent); font-style: normal; }
   bottom: 0;
   right: -3%;
   width: 52%;
-  mix-blend-mode: lighten;
   pointer-events: none;
 }
 .portrait img {
@@ -390,6 +405,12 @@ em { color: var(--accent); font-style: normal; }
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 94%, transparent);
   transition: transform .6s var(--ease-slow);
   will-change: transform;
+}
+/* Fade the outer edges of the supplied artwork without blending the city into the face. */
+.portrait img[src="/images/shahzada-880.webp"] {
+  mask-image:
+    radial-gradient(ellipse 46.5% 46.5% at 49.5% 46.5%, black 96%, transparent 100%),
+    radial-gradient(ellipse 60% 37% at 50% 100%, black 84%, transparent 100%);
 }
 .portrait::before, .portrait::after {
   content: "";
@@ -433,6 +454,32 @@ em { color: var(--accent); font-style: normal; }
 .locator time { color: var(--cyan); }
 
 /* Work section */
+.work-band {
+  position: relative;
+  background: var(--accent);
+  isolation: isolate;
+}
+.work-band::before, .work-band::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: clamp(12px, 1.5vw, 24px);
+  background: var(--accent);
+  clip-path: polygon(0 45%, 12% 45%, 13% 95%, 16% 95%, 17% 45%, 22% 45%, 23% 0, 35% 0, 36% 45%, 61% 45%, 62% 80%, 65% 80%, 66% 45%, 81% 45%, 82% 0, 90% 0, 91% 45%, 100% 45%, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+.work-band::before { bottom: calc(100% - 1px); }
+.work-band::after { top: calc(100% - 1px); transform: rotate(180deg); }
+.works { position: relative; }
+.works::before, .works::after {
+  content: "";
+  position: absolute;
+  width: clamp(5rem, 14vw, 15rem);
+  height: clamp(12px, 1.4vw, 22px);
+  background: repeating-linear-gradient(115deg, var(--bg) 0 4px, transparent 4px 9px);
+}
+.works::before { top: 0; left: 0; }
+.works::after { bottom: 0; right: 0; }
 .works, .about { padding-block: clamp(3.5rem, 6vw, 6rem); }
 .section-head {
   display: grid;
@@ -441,7 +488,9 @@ em { color: var(--accent); font-style: normal; }
   align-items: center;
   margin-bottom: 2rem;
 }
-.project-count { color: var(--muted); font-size: .92rem; }
+.section-head, .section-head em, .project-count { color: var(--bg); }
+.section-head .rule { background: var(--bg); }
+.project-count { font-size: .92rem; }
 
 .filters-wrap { margin-bottom: 2.2rem; }
 .filters {
@@ -455,21 +504,26 @@ em { color: var(--accent); font-style: normal; }
   font: 600 .8rem var(--mono);
   letter-spacing: .06em;
   text-transform: uppercase;
-  color: var(--dim);
+  color: var(--bg);
   padding: .55rem 1rem;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.015);
+  border: 1px solid var(--bg);
   white-space: nowrap;
   transition: color .25s var(--ease), border-color .25s var(--ease), background-color .25s var(--ease), transform .25s var(--ease);
 }
-.filters button:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+.filters button:hover { background: var(--bg); color: var(--cyan); transform: translateY(-1px); }
 .filters button[aria-pressed="true"] {
-  color: var(--bg);
-  background: var(--accent);
-  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--bg);
   font-weight: 800;
-  box-shadow: inset 0 0 0 1px var(--bg);
 }
+.filters button:focus-visible, .cards-tray-bar button:focus-visible {
+  outline-color: var(--purple);
+  outline-offset: 0;
+}
+.cards-tray-bar .tray-markers button::before { background: transparent; border-color: var(--bg); }
+.cards-tray-bar .tray-markers button[aria-current="true"]::before { background: var(--bg); }
+.cards-tray-bar .tray-arrows button { border-color: var(--bg); color: var(--bg); }
+.cards-tray-bar .tray-arrows button:hover:not(:disabled) { background: var(--bg); color: var(--accent); }
 
 /* Mobile Carousel / Tray Controls */
 .scene-shell {
@@ -765,11 +819,19 @@ em { color: var(--accent); font-style: normal; }
 
 /* About Section */
 .about {
-  border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: 40fr 60fr;
   gap: clamp(2rem, 5vw, 5rem);
   align-items: start;
+}
+.about-side::after {
+  content: "";
+  display: block;
+  width: min(90%, 24rem);
+  height: 7rem;
+  margin-top: 2.5rem;
+  background: radial-gradient(var(--cyan) 1px, transparent 1.5px) 0 0 / 8px 8px;
+  mask-image: linear-gradient(120deg, #0009, transparent 75%);
 }
 .about-side h2 { margin-block: 1rem 1.8rem; }
 .about-lead { font-size: clamp(1.12rem, 1rem + .4vw, 1.3rem); color: var(--ink); line-height: 1.6; margin-bottom: 1rem; }
@@ -1393,6 +1455,12 @@ select.field-control { cursor: pointer; }
     grid-template-columns: minmax(0, 1fr);
   }
   .about { gap: 1.75rem; }
+  .about-side::after { display: none; }
+  .hero::after {
+    background-size: auto 59%;
+    background-position: 88% bottom;
+    mask-image: linear-gradient(to bottom, transparent 42%, #0008 58%, #0006);
+  }
   .about-side h2 { margin-block: .75rem 1.25rem; }
   .skills-grid { gap: 1.35rem; }
 

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 640" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#4bff21"/>
+      <stop offset=".45" stop-color="#00f0ff"/>
+      <stop offset=".84" stop-color="#772289"/>
+      <stop offset="1" stop-color="#0c0c11"/>
+    </linearGradient>
+    <pattern id="windows" width="21" height="26" patternUnits="userSpaceOnUse">
+      <path fill="#00f0ff" d="M0 0h4v2H0zm7 0h10v2H7zM0 6h10v2H0zm13 6h4v2h-4zM6 18h4v2H6z"/>
+    </pattern>
+    <pattern id="floors" width="8" height="10" patternUnits="userSpaceOnUse">
+      <path fill="#0c0c11" d="M0 0h8v6H0z"/>
+    </pattern>
+    <g id="spire">
+      <path d="M0 430V102h8V72h12V27h3v45h9V0h2v51h9V37h2v32h8v21h12v125h7v215z"/>
+      <path d="M6 119h42v290H6z" fill="url(#windows)" opacity=".48"/>
+      <path d="M52 105h4v165h-4zM15 84h24v2H15z" fill="#4bff21"/>
+      <path d="M26 140h43v14H26zm0 20h43v8H26z" fill="#0c0c11"/>
+    </g>
+    <g id="block">
+      <path d="M0 310V60h15V40h5V9h2v31h9V22h22v12h17V6h2v45h18v259z"/>
+      <path d="M6 67h11v234H6zM27 67h32v234H27z" fill="url(#windows)" opacity=".34"/>
+      <path d="M72 63h4v134h-4z" fill="#f4d5fd" opacity=".7"/>
+      <path d="M-7 165h103v13H-7zm0 23h103v4H-7z"/>
+    </g>
+    <g id="district">
+      <use href="#block" x="0" y="170"/>
+      <use href="#spire" x="72" y="42"/>
+      <use href="#block" x="116" y="115"/>
+      <use href="#block" x="216" y="183"/>
+      <path d="M199 452V74h44V34h3v40h8v378z" fill="url(#floors)"/>
+    </g>
+    <g id="pylon" stroke="currentColor" fill="none">
+      <path stroke-width="5" d="M0 0v380m-40-332h83m-69 32h58m-56 71h46"/>
+      <path stroke-width="2" d="M-35 48v-9m9 9v-9m50 9v-9m10 9v-9M-26 48 0 75l26-27M0 80l-20 23v48l20 20m2-91 16 23v48L0 171"/>
+      <path stroke-width="8" d="M-11 109v29m21-29v29"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1440v640H0z"/>
+  <g fill="#104752" opacity=".38">
+    <use href="#district" x="-28" y="180"/>
+    <use href="#district" x="280" y="140"/>
+    <use href="#district" x="560" y="70"/>
+    <use href="#district" x="880" y="130"/>
+    <use href="#district" x="1190" y="32"/>
+  </g>
+  <g fill="#17112c">
+    <use href="#district" x="-42" y="286"/>
+    <use href="#district" x="256" y="330"/>
+    <use href="#district" x="575" y="213"/>
+    <use href="#district" x="850" y="292"/>
+    <use href="#district" x="1160" y="205"/>
+    <use href="#spire" x="1386" y="86"/>
+  </g>
+  <g fill="#0c0c11">
+    <use href="#block" x="1358" y="310"/>
+    <use href="#block" x="1290" y="421"/>
+    <use href="#block" x="583" y="382"/>
+    <path d="M0 478h47v50h90v-18h56v75h49v-47h59v28h100v-42h45v56h91v-49h78v51h81v-55h162v63h350v-40h120v-41h112v131H0z"/>
+  </g>
+  <g stroke="#0c0c11" stroke-width="2" fill="none">
+    <path d="M-10 270Q215 615 530 345Q880 510 1314 267L1450 135M-10 242Q260 596 532 342Q905 568 1310 270L1450 164"/>
+    <path d="M-10 313Q294 610 593 378Q916 588 1377 267L1450 198M-10 332Q290 632 594 377Q905 602 1378 267L1450 212"/>
+  </g>
+  <g color="#0c0c11">
+    <use href="#pylon" x="563" y="297"/>
+    <use href="#pylon" x="1344" y="219"/>
+  </g>
+</svg>

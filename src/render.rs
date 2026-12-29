@@ -376,7 +376,7 @@ fn render_layout(
   <link rel="icon" href="/images/z-icon.png" type="image/png" sizes="48x48">
   <link rel="apple-touch-icon" href="/images/z-touch.png" sizes="180x180">
   <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=6">
+  <link rel="stylesheet" href="/style.css?v=7">
   <script>if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('js-motion');</script>
 </head>
 <body id="top">

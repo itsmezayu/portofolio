@@ -529,7 +529,7 @@ em { color: var(--accent); font-style: normal; }
 .scene-shell {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  min-inline-size: 0;
 }
 .cards-tray {
   display: flex;
@@ -680,6 +680,7 @@ em { color: var(--accent); font-style: normal; }
   background-size: 15px 15px, cover;
 }
 .scene {
+  flex: 1 0 auto;
   display: grid;
   align-items: center;
   padding: 6%;

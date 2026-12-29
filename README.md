@@ -1,6 +1,6 @@
 # Shahzada Hartanto — Portfolio & Studio
 
-[English](https://shahzada-hartanto.vercel.app/) · [Bahasa Indonesia](https://shahzada-hartanto.vercel.app/id/) · [Studio](https://shahzada-hartanto.vercel.app/admin/)
+[English](https://porto-zada.vercel.app/) · [Bahasa Indonesia](https://porto-zada.vercel.app/id/) · [Studio](https://porto-zada.vercel.app/admin/)
 
 A bilingual portfolio rendered in Rust with Axum on Vercel. Supabase provides Postgres, Auth and Storage. Each project has one record, two language variants and a shared media gallery. Studio offers optional English-to-Indonesian translation review with MyMemory. Public pages are rendered without a translation service.
 

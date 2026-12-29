@@ -1,6 +1,6 @@
 # Panduan portofolio Shahzada Hartanto
 
-[Beranda](https://shahzada-hartanto.vercel.app/) · [Studio](https://shahzada-hartanto.vercel.app/admin/) · [Alur editor](#alur-editor) · [Pengujian](#pengujian) · [Rilis](#rilis-dan-pemulihan)
+[Beranda](https://porto-zada.vercel.app/) · [Studio](https://porto-zada.vercel.app/admin/) · [Alur editor](#alur-editor) · [Pengujian](#pengujian) · [Rilis](#rilis-dan-pemulihan)
 
 ## Arsitektur dan tanggung jawab
 
@@ -26,7 +26,7 @@ Studio memuat halaman login dari berkas statis, lalu meminta data melalui API. R
 
 | Variabel | Fungsi |
 | --- | --- |
-| `SITE_URL` | Gunakan `http://127.0.0.1:8090` lokal dan `https://shahzada-hartanto.vercel.app` di produksi. Hanya origin, tanpa path. Ini menentukan canonical dan asal permintaan tulis Studio. |
+| `SITE_URL` | Gunakan `http://127.0.0.1:8090` lokal dan `https://porto-zada.vercel.app` di produksi. Hanya origin, tanpa path. Ini menentukan canonical dan asal permintaan tulis Studio. |
 | `SUPABASE_URL` | URL proyek yang memiliki tabel, Auth dan bucket media. |
 | `SUPABASE_PUBLISHABLE_KEY` | Kunci publishable untuk proyek yang sama. Jangan gunakan service role. |
 | `ADMIN_EMAIL` | Alamat akun editor yang sudah dibuat di Supabase Auth dan sesuai dengan kebijakan akses database. Tanpanya Studio mengembalikan 503. |
@@ -57,7 +57,7 @@ Periksa riwayat migrasi sebelum menerapkan SQL. Untuk salinan lama tanpa migrasi
 
 ## Alur editor
 
-1. Buka [Studio](https://shahzada-hartanto.vercel.app/admin/) dan masuk. Tunggu pemberitahuan login serta daftar proyek. Gunakan pemilih proyek pada layar sempit.
+1. Buka [Studio](https://porto-zada.vercel.app/admin/) dan masuk. Tunggu pemberitahuan login serta daftar proyek. Gunakan pemilih proyek pada layar sempit.
 2. Pilih **Projects → New**. **Published aktif secara bawaan**. Matikan sebelum menyimpan jika masih menyiapkan draf. Gunakan slug unik hingga 64 karakter berupa huruf kecil ASCII, angka dan tanda hubung tanpa tanda hubung di kedua ujung. Mengganti slug mengubah URL di kedua bahasa tanpa redirect otomatis.
 3. Isi judul, kategori, ringkasan dan rincian EN. Judul proyek dan periode mengikuti EN selama nilai ID masih sama atau kosong. Begitu disunting berbeda, nilai ID dipertahankan. Lengkapi stack, tautan, warna dan tangkapan layar. Periksa teks alternatif setiap layar.
 4. Gunakan [tinjauan terjemahan](#tinjauan-terjemahan) atau tulis langsung dalam bahasa Indonesia. Judul, kategori dan ringkasan wajib dalam kedua bahasa, termasuk saat menyimpan draf. Teks opsional yang kosong tidak otomatis diwarisi dari bahasa lain.

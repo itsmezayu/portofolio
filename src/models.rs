@@ -116,7 +116,7 @@ impl SiteSettings {
         Self {
             id: "main".into(),
             site_name: "Shahzada Hartanto".into(),
-            brand_mark: "ZAYU".into(),
+            brand_mark: "ZADA".into(),
             location: "Surabaya, ID".into(),
             timezone: "Asia/Jakarta".into(),
             email: "shahzada.sabih@gmail.com".into(),

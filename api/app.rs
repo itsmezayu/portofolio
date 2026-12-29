@@ -226,7 +226,7 @@ mod tests {
     fn renders_without_forbidden_case_study_copy() {
         let settings = SiteSettings::fallback();
         for locale in [Locale::En, Locale::Id] {
-            let html = render_home(locale, &settings, &[], "https://shahzada-hartanto.vercel.app");
+            let html = render_home(locale, &settings, &[], "https://porto-zada.vercel.app");
             let lower = html.to_lowercase();
             assert!(!lower.contains("case study"), "English 'case study' found!");
             assert!(!lower.contains("studi kasus"), "Indonesian 'studi kasus' found!");

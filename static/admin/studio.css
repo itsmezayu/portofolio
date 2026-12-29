@@ -328,3 +328,59 @@ input[type="color"].field-control { height: 46px; padding: .3rem; cursor: pointe
 @media (max-width: 22rem) {
   .studio-body .brand .brand-prefix { display: none; }
 }
+
+/* Translation suggestions are reviewed in a scrollable sheet before editing the form. */
+.translation-bar, .translation-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .85rem;
+}
+.translation-bar {
+  margin-block-start: 1.5rem;
+  padding: 1rem;
+  background: var(--surface-2);
+  border-inline-start: 3px solid var(--cyan);
+}
+.translation-bar > div { flex: 1 1 15rem; }
+.translation-bar h3 { font-size: 1.25rem; }
+.translation-note, #translation-review p { font-size: .9rem; margin-top: .45rem; }
+.needs-review .field-label { color: var(--accent); }
+.needs-review .field-control { border-inline-start: 3px solid var(--accent); }
+#translation-review {
+  color: var(--ink);
+  background: var(--surface);
+  width: min(42rem, 94vw);
+  max-width: none;
+  max-height: none;
+  border: 1px solid var(--line-strong);
+  padding: 0;
+}
+#translation-review::backdrop { background: #050509dc; }
+#translation-review form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: 92vh;
+  max-height: 92dvh;
+  overflow: auto;
+}
+#translation-review h2 { font-size: clamp(1.5rem, 5vw, 2.1rem); margin-top: .4rem; }
+#translation-review :is(header, footer), .translation-row { padding: 1rem 1.25rem; }
+#translation-review :is(header, footer) { background: var(--surface-2); }
+#translation-review a { color: var(--cyan); text-decoration: underline; }
+#translation-list { min-height: 5rem; overflow: auto; overscroll-behavior: contain; }
+.translation-row { border-block-end: 1px solid var(--line); }
+.translation-row p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.translation-row p[lang] { color: var(--lilac); }
+.translation-row textarea { margin-top: .7rem; }
+.translation-row label { font-weight: 700; }
+#translation-status { color: var(--cyan); }
+.translation-actions { margin-top: .7rem; }
+#translation-review .button:disabled { cursor: default; opacity: .55; }
+@media (max-width: 35rem), (max-height: 34rem) {
+  #translation-review :is(header, footer), .translation-row { padding: .7rem; }
+  .translation-bar .button { width: 100%; }
+  .translation-actions { gap: .4rem; }
+  .translation-actions .button { flex: auto; }
+}

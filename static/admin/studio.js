@@ -1,9 +1,9 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const TOKEN_KEY = 'zayu_studio_session';
+  // Remove the previous version's browser-stored session without reading it.
+  try { sessionStorage.removeItem('zayu_studio_session'); } catch { /* storage blocked */ }
 
   const state = {
-    session: null,
     settings: null,
     projects: [],
     messages: [],
@@ -28,33 +28,16 @@
     toastTimer = setTimeout(dismissToast, 4200);
   }
 
-  let storageAvailable = true;
-  function saveSession(session) {
-    state.session = session;
-    try {
-      if (session) sessionStorage.setItem(TOKEN_KEY, JSON.stringify(session));
-      else sessionStorage.removeItem(TOKEN_KEY);
-      storageAvailable = true;
-    } catch {
-      storageAvailable = false;
-      notify('Session storage unavailable. Refreshing may sign you out.', true);
-    }
-  }
-
-  function loadSession() {
-    try {
-      const raw = sessionStorage.getItem(TOKEN_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  }
-
   async function request(url, options) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30000);
     try {
-      return await fetch(url, { ...options, cache: 'no-store', signal: controller.signal });
+      const headers = new Headers(options.headers);
+      headers.set('X-Studio', '1');
+      return await fetch(url, {
+        ...options, headers, cache: 'no-store', credentials: 'same-origin',
+        mode: 'same-origin', signal: controller.signal,
+      });
     } catch {
       throw new Error(controller.signal.aborted
         ? 'The request timed out. Please try again.'
@@ -76,35 +59,38 @@
     }
     if (res.status === 429) throw new Error('Too many requests. Try again shortly.');
     if (!res.ok) throw new Error('Sign-in service unavailable. Please try again.');
-    const session = await res.json();
-    if (!session?.access_token) throw new Error('Unable to verify your session. Please try again.');
-    return session;
+    const data = await res.json();
+    if (data.ok !== true) throw new Error('Could not verify the session. Refresh and try again.');
+    return true;
   }
 
-  // Concurrent 401s must share one refresh, since Supabase rotates refresh tokens.
+  // One in-flight refresh per tab. The server rotates the HttpOnly cookie.
   let refreshing;
   let sessionVersion = 0;
+  let rotation = 0;
   async function apiFetch(url, options = {}, retry = true) {
-    const session = state.session;
     const version = sessionVersion;
-    if (!session) throw new Error('Please sign in again.');
-    const headers = new Headers(options.headers);
-    headers.set('Authorization', `Bearer ${session.access_token}`);
-    const res = await request(url, { ...options, headers });
+    const before = rotation;
+    const res = await request(url, options);
     if (version !== sessionVersion) throw new Error('Session changed.');
-    if (res.status === 401 && retry && session.refresh_token) {
-      if (session === state.session) {
-        refreshing ??= authenticate('refresh', { refresh_token: session.refresh_token })
-          .finally(() => { if (version === sessionVersion) refreshing = null; });
-        const next = await refreshing;
+    if (res.status === 401 && res.headers.get('X-Studio-Session') === 'missing') {
+      const reason = !initialLoad ? 'Session ended. Please sign in again.' : '';
+      showLogin(reason);
+      throw new Error(reason || 'Sign in required.');
+    }
+    if (res.status === 401 && retry) {
+      if (before === rotation) {
+        refreshing ??= authenticate('refresh', {})
+          .then(ok => { if (ok) rotation++; })
+          .finally(() => { refreshing = null; });
+        await refreshing;
         if (version !== sessionVersion) throw new Error('Session changed.');
-        if (next && session === state.session) saveSession(next);
       }
-      if (session !== state.session) return apiFetch(url, options, false);
+      if (rotation !== before) return apiFetch(url, options, false);
     }
     if (res.status === 401 || (res.status === 403 && url === '/api/admin/bootstrap')) {
-      const reason = res.status === 401 ? 'Session expired. Please sign in again.' : 'This account cannot access Studio.';
-      signOut(reason);
+      const reason = res.status === 401 ? 'Session expired. Please sign in again.' : 'Studio access denied. Check the site URL.';
+      showLogin(reason);
       throw new Error(reason);
     }
     if (!res.ok) {
@@ -116,11 +102,17 @@
     return data;
   }
 
-  function signOut(reason = '') {
+  function showLogin(reason = '') {
     dismissToast();
     sessionVersion++;
-    refreshing = null;
-    saveSession(null);
+    $('translation-review').close();
+    state.projects = [];
+    state.messages = [];
+    state.settings = null;
+    state.screens = [];
+    $('project-form').reset();
+    $('settings-form').reset();
+    for (const id of ['messages-list', 'screens-list', 'project-list', 'project-picker']) $(id).replaceChildren();
     history.replaceState(null, '');
     state.activeProjectId = null;
     $('session-view').hidden = true;
@@ -130,8 +122,24 @@
     $('user-badge').hidden = true;
     $('user-badge').textContent = '';
     $('login-error').textContent = reason;
-    $('login-form').elements.email.focus();
-    if (!reason && storageAvailable) notify('Signed out.');
+    if (!initialLoad || reason) $('login-form').elements.email.focus();
+  }
+
+  async function signOut() {
+    $('logout-btn').disabled = $('reset-btn').disabled = true;
+    sessionVersion++;
+    try {
+      await refreshing?.catch(() => {});
+      const res = await request('/api/admin/logout', { method: 'POST' });
+      if (!res.ok) throw new Error('Sign out failed. Please try again.');
+      const { revoked } = await res.json();
+      showLogin();
+      notify(revoked ? 'Signed out.' : 'Signed out here. Could not confirm remote sign-out.', !revoked);
+    } catch (err) {
+      notify(err.message, true);
+    } finally {
+      $('logout-btn').disabled = $('reset-btn').disabled = false;
+    }
   }
 
   async function uploadAsset(file, folder) {
@@ -294,6 +302,7 @@
 
     renderScreens();
     renderProjectList();
+    translations.reset(form);
   }
 
   function openNewProject() {
@@ -310,6 +319,7 @@
     $('preview-project-link').hidden = true;
     renderScreens();
     renderProjectList();
+    translations.reset(form);
   }
 
   function renderScreens() {
@@ -341,6 +351,7 @@
       rmBtn.onclick = () => {
         state.screens.splice(idx, 1);
         renderScreens();
+        translations.update($('project-form'));
       };
       btns.append(rmBtn);
       head.append(title, btns);
@@ -420,6 +431,7 @@
         const inp = document.createElement('input');
         inp.className = 'field-control';
         inp.type = 'text';
+        inp.name = 'screen_' + idx + '_' + key;
         inp.value = shot[key] || '';
         inp.oninput = () => { shot[key] = inp.value; };
         l.append(s, inp);
@@ -460,6 +472,7 @@
   $('project-form').onsubmit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
+    if (!translations.reviewed(form)) return;
     const saveBtn = $('save-project-btn');
     saveBtn.disabled = true;
 
@@ -507,7 +520,7 @@
           });
 
       state.activeProjectId = saved.id;
-      notify('Project saved and live.');
+      notify(saved.published ? 'Project saved and live.' : 'Draft saved.');
       await loadStudio();
     } catch (err) {
       notify(err.message, true);
@@ -545,6 +558,7 @@
     }
     form.elements.web_skills.value = (s.web_skills || []).join(', ');
     form.elements.other_skills.value = (s.other_skills || []).join(', ');
+    translations.reset(form);
   }
 
   document.querySelectorAll('input[data-upload-target]').forEach((fileInput) => {
@@ -569,6 +583,7 @@
   $('settings-form').onsubmit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
+    if (!translations.reviewed(form)) return;
     const btn = $('save-settings-btn');
     btn.disabled = true;
 
@@ -591,6 +606,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
+      translations.reset(form);
       notify('Site settings saved.');
     } catch (err) {
       notify(err.message, true);
@@ -701,6 +717,7 @@
     progress.hidden = false;
     $('session-heading').textContent = signedIn ? 'Loading Studio…' : 'Restoring session…';
     $('session-heading').focus();
+    const version = sessionVersion;
     try {
       const tabs = [...document.querySelectorAll('.tab-btn')];
       const tab = tabs.find(b => b.dataset.tab === history.state?.tab) || tabs[0];
@@ -708,10 +725,9 @@
       await loadStudio();
       tab.click();
       tab.focus({ preventScroll: true });
-      if (!storageAvailable) notify('Signed in. Refreshing may sign you out because storage is blocked.', true);
-      else if (signedIn) notify('Signed in successfully.');
+      if (signedIn) notify('Signed in successfully.');
     } catch (err) {
-      if (!state.session) return; // an explicit authentication rejection already showed sign-in
+      if (version !== sessionVersion) return; // an explicit authentication rejection already showed sign-in
       progress.hidden = true;
       $('session-heading').textContent = 'Studio couldn’t load';
       $('session-recovery').hidden = false;
@@ -730,11 +746,11 @@
     submit.textContent = 'Signing in…';
     login.setAttribute('aria-busy', 'true');
     try {
-      const session = await authenticate('login', {
+      await authenticate('login', {
         email: login.elements.email.value.trim(),
         password: login.elements.password.value,
       });
-      saveSession(session);
+
       login.reset();
       await enterStudio(true);
     } catch (err) {
@@ -750,11 +766,6 @@
   $('logout-btn').onclick = $('reset-btn').onclick = () => signOut();
   $('retry-btn').onclick = () => enterStudio(true);
 
-  const existing = loadSession();
-  if (existing?.access_token) {
-    state.session = existing;
-    enterStudio();
-  } else {
-    $('login-view').hidden = false;
-  }
+  let initialLoad = true;
+  enterStudio().finally(() => { initialLoad = false; });
 })();

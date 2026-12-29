@@ -1,4 +1,13 @@
 (() => {
+  // Keep query strings, fragments and private routes out of public page views.
+  if (document.querySelector('script[src="/_vercel/insights/script.js"]')) {
+    window.vaq = window.vaq || [];
+    window.vaq.push(['beforeSend', event => {
+      const url = new URL(event.url, location.origin);
+      if (!/^\/(?:id\/?)?(?:projects\/[a-z0-9-]+\/?)?$/.test(url.pathname)) return null;
+      return { ...event, url: url.origin + url.pathname };
+    }]);
+  }
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');

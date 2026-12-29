@@ -324,6 +324,11 @@ fn render_layout(
         Locale::Id => "Logo Z milik Shahzada Hartanto",
     };
 
+    let analytics = if !noindex && std::env::var("VERCEL_ENV").as_deref() == Ok("production") {
+        r#"<script defer src="/_vercel/insights/script.js"></script>"#
+    } else {
+        ""
+    };
     let meta_block = if noindex {
         r#"<meta name="robots" content="noindex">"#.to_string()
     } else {
@@ -436,7 +441,8 @@ fn render_layout(
       <button type="button" data-step="1"><span>{next}</span>{arrow_right}</button>
     </div>
   </dialog>
-  <script defer src="/site.js?v=4"></script>
+  <script defer src="/site.js?v=5"></script>
+  {analytics}
 </body>
 </html>"##,
         lang = locale.code(),

@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.mymemory.translated.net; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Studio</title>
   <link rel="icon" href="/images/z-icon.png" type="image/png" sizes="48x48">
   <link rel="apple-touch-icon" href="/images/z-touch.png" sizes="180x180">
   <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css?v=5">
-  <link rel="stylesheet" href="/admin/studio.css?v=4">
-  <script defer src="/admin/studio.js?v=3"></script>
+  <link rel="stylesheet" href="/admin/studio.css?v=5">
+  <script defer src="/admin/translations.js?v=1"></script>
+  <script defer src="/admin/studio.js?v=4"></script>
 </head>
 <body class="studio-body">
   <header class="site-header is-scrolled">
@@ -126,6 +127,10 @@
               <label class="check-field"><input type="checkbox" name="published" checked><span>Published (visible publicly)</span></label>
             </div>
 
+            <div class="translation-bar">
+              <div><h3>English → Indonesian</h3><p class="translation-note"></p></div>
+              <button class="button button--outline studio-sm-btn" type="button" data-translate>Translate &amp; Review</button>
+            </div>
             <div class="lang-columns">
               <div class="lang-box">
                 <h3 class="eyebrow">English Copy</h3>
@@ -214,7 +219,11 @@
             </div>
           </div>
 
-          <div class="lang-columns">
+          <div class="translation-bar">
+              <div><h3>English → Indonesian</h3><p class="translation-note"></p></div>
+              <button class="button button--outline studio-sm-btn" type="button" data-translate>Translate &amp; Review</button>
+            </div>
+            <div class="lang-columns">
             <div class="lang-box">
               <h3 class="eyebrow">English Copy</h3>
               <label class="field"><span class="field-label">Role Eyebrow (EN)</span><input class="field-control" type="text" name="role_en" required></label>
@@ -255,5 +264,24 @@
       </div>
     </section>
   </main>
+  <dialog id="translation-review" aria-labelledby="translation-heading">
+    <form method="dialog">
+      <header>
+        <p class="eyebrow">English → Indonesian</p>
+        <h2 id="translation-heading">Review translations</h2>
+        <p>Only selected English text goes to <a href="https://mymemory.translated.net/terms-and-conditions" target="_blank" rel="noreferrer">MyMemory</a>. Exclude private content. By default, only exact matches from translation memory are used.</p>
+        <label class="check-field"><input type="checkbox" id="translation-machine"><span>Allow machine translation for this request</span></label>
+      </header>
+      <div id="translation-list"></div>
+      <footer>
+        <p id="translation-status" role="status"></p>
+        <div class="translation-actions">
+          <button class="button button--outline studio-sm-btn" value="cancel" autofocus>Cancel</button>
+          <button class="button studio-sm-btn" type="button" id="translation-run">Translate selected</button>
+          <button class="button studio-sm-btn" type="button" id="translation-apply" hidden>Apply selected</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
 </body>
 </html>

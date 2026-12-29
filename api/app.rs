@@ -6,7 +6,7 @@ use axum::{
     routing::{get, patch, post, put},
 };
 use portfolio::{
-    api,
+    api, session,
     db::SupabaseClient,
     models::Locale,
     render::{render_404, render_home, render_project_detail, render_sitemap},
@@ -136,12 +136,15 @@ fn load_local_env() {
     }
 }
 
-fn build_router(state: Arc<SupabaseClient>) -> Router {
+fn build_router(state: Arc<SupabaseClient>) -> Router<Arc<SupabaseClient>> {
     let api_router = Router::new()
         .route("/api/portfolio", get(api::get_public_portfolio))
         .route("/api/contact", post(api::submit_contact))
-        .route("/api/admin/login", post(api::admin_login))
-        .route("/api/admin/refresh", post(api::admin_refresh))
+        .layer(DefaultBodyLimit::max(262_144));
+    let studio = Router::new()
+        .route("/api/admin/login", post(session::login))
+        .route("/api/admin/refresh", post(session::refresh))
+        .route("/api/admin/logout", post(session::logout))
         .route("/api/admin/bootstrap", get(api::admin_bootstrap))
         .route("/api/admin/settings", put(api::admin_save_settings))
         .route("/api/admin/projects", post(api::admin_create_project))
@@ -157,7 +160,8 @@ fn build_router(state: Arc<SupabaseClient>) -> Router {
             "/api/admin/upload",
             post(api::admin_upload).layer(DefaultBodyLimit::max(4_500_000)),
         )
-        .layer(DefaultBodyLimit::max(262_144));
+        .layer(DefaultBodyLimit::max(262_144))
+        .layer(axum::middleware::from_fn_with_state(state.clone(), session::guard));
 
     Router::new()
         .route("/", get(page_home_en))
@@ -170,8 +174,7 @@ fn build_router(state: Arc<SupabaseClient>) -> Router {
         .route("/robots.txt", get(page_robots))
         .route("/sitemap.xml", get(page_sitemap))
         .merge(api_router)
-        .fallback(page_fallback)
-        .with_state(state)
+        .merge(studio)
 }
 
 #[tokio::main]
@@ -185,37 +188,7 @@ async fn main() -> Result<(), vercel_runtime::Error> {
 
     if local {
         let static_service = ServeDir::new("static").append_index_html_on_directories(true);
-        let local_app = Router::new()
-            .route("/", get(page_home_en))
-            .route("/id", get(page_home_id))
-            .route("/id/", get(page_home_id))
-            .route("/projects/{slug}", get(page_project_en))
-            .route("/projects/{slug}/", get(page_project_en))
-            .route("/id/projects/{slug}", get(page_project_id))
-            .route("/id/projects/{slug}/", get(page_project_id))
-            .route("/robots.txt", get(page_robots))
-            .route("/sitemap.xml", get(page_sitemap))
-            .route("/api/portfolio", get(api::get_public_portfolio))
-            .route("/api/contact", post(api::submit_contact))
-            .route("/api/admin/login", post(api::admin_login))
-            .route("/api/admin/refresh", post(api::admin_refresh))
-            .route("/api/admin/bootstrap", get(api::admin_bootstrap))
-            .route("/api/admin/settings", put(api::admin_save_settings))
-            .route("/api/admin/projects", post(api::admin_create_project))
-            .route(
-                "/api/admin/projects/{id}",
-                put(api::admin_update_project).delete(api::admin_delete_project),
-            )
-            .route(
-                "/api/admin/messages/{id}",
-                patch(api::admin_patch_message).delete(api::admin_delete_message),
-            )
-            .route(
-                "/api/admin/upload",
-                post(api::admin_upload).layer(DefaultBodyLimit::max(4_500_000)),
-            )
-            .with_state(state)
-            .fallback_service(static_service);
+        let local_app = app.fallback_service(static_service).with_state(state);
 
         let addr = "127.0.0.1:8090";
         let listener = tokio::net::TcpListener::bind(addr).await?;
@@ -224,7 +197,7 @@ async fn main() -> Result<(), vercel_runtime::Error> {
         axum::serve(listener, local_app).await?;
         Ok(())
     } else {
-        vercel_runtime::run(vercel_runtime::axum::VercelLayer::new().layer(app)).await
+        vercel_runtime::run(vercel_runtime::axum::VercelLayer::new().layer(app.fallback(page_fallback).with_state(state))).await
     }
 }
 

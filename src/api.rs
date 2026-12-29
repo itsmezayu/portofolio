@@ -37,16 +37,6 @@ const BUILTIN_IMAGES: &[&str] = &[
     "/images/shahzada-880.webp",
 ];
 
-fn extract_bearer(headers: &HeaderMap) -> Result<&str, ApiError> {
-    headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "))
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| (StatusCode::UNAUTHORIZED, "Sign in required.".into()))
-}
-
 // ---------- Public JSON Endpoints ----------
 
 pub async fn get_public_portfolio(State(db): State<Arc<SupabaseClient>>) -> Json<Value> {
@@ -92,48 +82,13 @@ pub async fn submit_contact(
     Ok(Json(json!({ "ok": true })))
 }
 
-// ---------- Admin Auth Endpoints ----------
-
-#[derive(Deserialize)]
-pub struct LoginRequest {
-    pub email: String,
-    pub password: String,
-}
-
-pub async fn admin_login(
-    State(db): State<Arc<SupabaseClient>>,
-    Json(req): Json<LoginRequest>,
-) -> Result<Json<Value>, ApiError> {
-    if req.email.trim().is_empty() || req.password.is_empty() {
-        return Err((
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "Email and password are required.".into(),
-        ));
-    }
-    let session = db.sign_in_password(&req.email, &req.password).await?;
-    Ok(Json(json!(session)))
-}
-
-#[derive(Deserialize)]
-pub struct RefreshRequest {
-    pub refresh_token: String,
-}
-
-pub async fn admin_refresh(
-    State(db): State<Arc<SupabaseClient>>,
-    Json(req): Json<RefreshRequest>,
-) -> Result<Json<Value>, ApiError> {
-    let session = db.refresh_session(&req.refresh_token).await?;
-    Ok(Json(json!(session)))
-}
-
 // ---------- Admin Studio Endpoints ----------
 
 pub async fn admin_bootstrap(
     State(db): State<Arc<SupabaseClient>>,
     headers: HeaderMap,
 ) -> Result<Json<Value>, ApiError> {
-    let token = extract_bearer(&headers)?;
+    let token = crate::session::access(&headers)?;
     let user = db.verify_admin_token(token).await?;
     let (settings, projects, messages) = tokio::join!(
         db.fetch_site_settings(),
@@ -154,7 +109,7 @@ pub async fn admin_save_settings(
     headers: HeaderMap,
     Json(settings): Json<SiteSettings>,
 ) -> Result<Json<SiteSettings>, ApiError> {
-    let token = extract_bearer(&headers)?;
+    let token = crate::session::access(&headers)?;
     db.verify_admin_token(token).await?;
 
     if settings.site_name.trim().is_empty() || settings.brand_mark.trim().is_empty() {
@@ -177,7 +132,7 @@ pub async fn admin_create_project(
     headers: HeaderMap,
     Json(mut input): Json<ProjectInput>,
 ) -> Result<Json<Value>, ApiError> {
-    let token = extract_bearer(&headers)?;
+    let token = crate::session::access(&headers)?;
     db.verify_admin_token(token).await?;
     validate_project_input(&mut input)?;
     let created = db.admin_create_project(token, &input).await?;
@@ -190,7 +145,7 @@ pub async fn admin_update_project(
     Path(id): Path<String>,
     Json(mut input): Json<ProjectInput>,
 ) -> Result<Json<Value>, ApiError> {
-    let token = extract_bearer(&headers)?;
+    let token = crate::session::access(&headers)?;
     db.verify_admin_token(token).await?;
     if !is_valid_uuid(&id) {
         return Err((StatusCode::BAD_REQUEST, "Invalid project id.".into()));
@@ -205,7 +160,7 @@ pub async fn admin_delete_project(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, ApiError> {
-    let token = extract_bearer(&headers)?;
+    let token = crate::session::access(&headers)?;
     db.verify_admin_token(token).await?;
     if !is_valid_uuid(&id) {
         return Err((StatusCode::BAD_REQUEST, "Invalid project id.".into()));
@@ -225,7 +180,7 @@ pub async fn admin_patch_message(
     Path(id): Path<String>,
     Json(body): Json<MessagePatch>,
 ) -> Result<Json<Value>, ApiError> {
-    let token = extract_bearer(&headers)?;
+    let token = crate::session::access(&headers)?;
     db.verify_admin_token(token).await?;
     if !is_valid_uuid(&id) {
         return Err((StatusCode::BAD_REQUEST, "Invalid message id.".into()));
@@ -239,7 +194,7 @@ pub async fn admin_delete_message(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, ApiError> {
-    let token = extract_bearer(&headers)?;
+    let token = crate::session::access(&headers)?;
     db.verify_admin_token(token).await?;
     if !is_valid_uuid(&id) {
         return Err((StatusCode::BAD_REQUEST, "Invalid message id.".into()));
@@ -261,7 +216,7 @@ pub async fn admin_upload(
     Query(query): Query<UploadQuery>,
     body: Bytes,
 ) -> Result<Json<Value>, ApiError> {
-    let token = extract_bearer(&headers)?;
+    let token = crate::session::access(&headers)?;
     db.verify_admin_token(token).await?;
 
     if body.is_empty() || body.len() > 4 * 1024 * 1024 {

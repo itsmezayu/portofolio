@@ -35,7 +35,7 @@ pub struct SupabaseClient {
     pub http: Client,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Deserialize)]
 pub struct AuthSession {
     pub access_token: String,
     pub refresh_token: Option<String>,
@@ -285,6 +285,13 @@ impl SupabaseClient {
             }
         }
         Ok(session)
+    }
+
+    pub async fn revoke_session(&self, token: &str) -> bool {
+        self.http.post(format!("{}/auth/v1/logout?scope=local", self.url))
+            .header("apikey", &self.key)
+            .bearer_auth(token)
+            .send().await.is_ok_and(|r| r.status().is_success())
     }
 
     pub async fn refresh_session(&self, refresh_token: &str) -> Result<AuthSession, ApiError> {

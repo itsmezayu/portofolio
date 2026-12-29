@@ -380,7 +380,7 @@ fn render_layout(
   <link rel="icon" href="/images/z-icon.png" type="image/png" sizes="48x48">
   <link rel="apple-touch-icon" href="/images/z-touch.png" sizes="180x180">
   <link rel="preload" href="/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=8">
+  <link rel="stylesheet" href="/style.css?v=9">
   <script>if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('js-motion');</script>
 </head>
 <body id="top">
@@ -816,7 +816,6 @@ pub fn render_home(
     </div>
 
     <div class="totop-strip" data-reveal>
-      <a href="#top" class="totop-btn" aria-label="{top_lbl}">{arrow_up}</a>
       <p class="totop-cap">{top_caption}</p>
     </div>
   </div>
@@ -835,7 +834,6 @@ pub fn render_home(
         arrow_left = arrow_svg("left"),
         arrow_right = arrow_svg("right"),
         arrow_ur = arrow_svg("up-right"),
-        arrow_up = arrow_svg("up"),
         more_projects_lbl = t.more_projects,
         choose_lbl = t.choose_slide,
         prev_lbl = t.prev,
@@ -887,7 +885,6 @@ pub fn render_home(
         form_message_ph = t.form_message_ph,
         form_send = t.form_send,
         form_fine = t.form_fine,
-        top_lbl = t.top,
         top_caption = t.top_caption,
     );
 

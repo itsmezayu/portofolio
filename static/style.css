@@ -982,21 +982,6 @@ select.field-control { cursor: pointer; }
   margin-top: clamp(3rem, 5vw, 4.5rem);
   text-align: center;
 }
-.totop-btn {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  border: 1px solid var(--line-strong);
-  color: var(--ink);
-  transition: background-color .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease), transform .35s var(--ease);
-}
-.totop-btn:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--bg);
-  transform: translateY(-4px);
-}
 .totop-cap {
   font-size: .9rem;
   color: var(--muted);
